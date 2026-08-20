@@ -1,0 +1,14 @@
+{
+  "name": "doctask-frontend-verify",
+  "private": true,
+  "description": "Real-execution verification harness for frontend/index.html -- not part of the app itself, a dev-only tool. See verify.js for what it proves and why.",
+  "scripts": {
+    "verify": "node verify.js"
+  },
+  "devDependencies": {
+    "@babel/standalone": "^7.23.5",
+    "jsdom": "^24.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  }
+}

@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>DOCTASK — Vendor &amp; Case Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c11; --bg-grad: radial-gradient(1200px 600px at 15% -10%, rgba(91,140,255,0.10), transparent),
+      radial-gradient(1000px 500px at 100% 0%, rgba(123,91,255,0.08), transparent);
+    --panel: #12151d; --panel2: #171b26; --panel3: #1c202c; --border: #242836; --border-soft: #1c2029; --text: #eef0f5;
+    --muted: #8b93a7; --muted2: #626a80; --accent: #5b8cff; --accent2: #7b5bff; --accent-dim: rgba(91,140,255,0.14);
+    --danger: #ff5b6a; --danger-dim: rgba(255,91,106,0.12);
+    --ok: #35d399; --ok-dim: rgba(53,211,153,0.12);
+    --warn: #ffb454; --warn-dim: rgba(255,180,84,0.12);
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.35);
+    --shadow-lg: 0 16px 48px rgba(0,0,0,0.45);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: var(--accent-dim); color: var(--text); }
+  body { margin: 0; background: var(--bg) var(--bg-grad); background-attachment: fixed; color: var(--text); font-family: "Inter", -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  input, textarea, button, select { font-family: inherit; font-size: 13px; }
+  input, textarea, select {
+    width: 100%; background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 8px; padding: 9px 11px; margin-bottom: 10px; transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  textarea { min-height: 110px; resize: vertical; font-family: "JetBrains Mono", ui-monospace, monospace; }
+  button {
+    background: linear-gradient(180deg, var(--accent), #4a7bf0); color: white; border: none; border-radius: 8px;
+    padding: 9px 16px; cursor: pointer; font-weight: 600; box-shadow: 0 1px 0 rgba(255,255,255,0.08) inset, var(--shadow-sm);
+    transition: transform .1s ease, opacity .15s ease, box-shadow .15s ease; letter-spacing: 0.1px;
+  }
+  button:hover { opacity: 0.92; box-shadow: 0 4px 14px rgba(91,140,255,0.28); }
+  button:active { transform: translateY(1px); }
+  button.ghost { background: var(--panel2); border: 1px solid var(--border); color: var(--text); box-shadow: none; }
+  button.ghost:hover { border-color: var(--muted2); box-shadow: none; }
+  button.approve { background: linear-gradient(180deg, #3ee0a8, var(--ok)); }
+  button.approve:hover { box-shadow: 0 4px 14px rgba(53,211,153,0.28); }
+  button.reject { background: linear-gradient(180deg, #ff6b78, var(--danger)); }
+  button.reject:hover { box-shadow: 0 4px 14px rgba(255,91,106,0.28); }
+  button.small { padding: 5px 11px; font-size: 12px; border-radius: 6px; }
+  button:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
+  label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); display: block; margin-bottom: 5px; }
+  code.small { font-size: 11px; color: var(--muted); font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .fieldval { font-family: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace; font-size: 13px; }
+  .empty { color: var(--muted2); font-size: 13px; padding: 24px 0; text-align: center; }
+
+  .topbar { padding: 13px 22px; border-bottom: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, #14171f, var(--panel)); position: sticky; top: 0; z-index: 30; backdrop-filter: blur(8px); }
+  .topbar .brand { display: flex; align-items: center; gap: 11px; }
+  .topbar .brand .mark { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 13px; box-shadow: 0 2px 10px rgba(91,140,255,0.4), inset 0 1px 0 rgba(255,255,255,0.25); color: #fff; }
+  .topbar h1 { font-size: 14.5px; font-weight: 700; margin: 0; letter-spacing: 0.2px; }
+  .topbar h1 .sub { color: var(--muted); font-weight: 500; }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 7px; }
+  .status-dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .status-dot.off { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+  .status-dot.pending { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .topbar .health { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 14px; }
+  .topbar input.api-input { width: 210px; margin: 0; padding: 7px 10px; font-size: 12px; }
+
+  .layout { display: grid; grid-template-columns: 226px 1fr; min-height: calc(100vh - 53px); }
+  .sidebar { border-right: 1px solid var(--border-soft); padding: 18px 12px; background: rgba(18,21,29,0.6); display: flex; flex-direction: column; }
+  .sidebar .pile-box { padding: 0 6px 16px 6px; margin-bottom: 10px; border-bottom: 1px solid var(--border-soft); }
+  .navitem { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 8px; cursor: pointer; color: var(--muted); font-size: 13px; margin-bottom: 2px; font-weight: 500; transition: background .12s ease, color .12s ease; }
+  .navitem svg { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.85; }
+  .navitem span.lbl { flex: 1; }
+  .navitem:hover { background: var(--panel2); color: var(--text); }
+  .navitem.active { background: linear-gradient(90deg, var(--accent-dim), rgba(91,140,255,0.02)); color: var(--accent); font-weight: 600; box-shadow: inset 2px 0 0 var(--accent); }
+  .navitem .badge { background: linear-gradient(180deg, #ff6b78, var(--danger)); color: white; font-size: 10px; font-weight: 700; border-radius: 20px; padding: 1px 7px; min-width: 16px; text-align: center; box-shadow: 0 2px 6px rgba(255,91,106,0.4); }
+  .navitem .badge.zero { display: none; }
+  .main { padding: 22px 28px 84px 28px; }
+  .status-line { font-size: 12px; color: var(--muted); margin-bottom: 16px; min-height: 16px; }
+  .status-line.err { color: var(--danger); }
+  .status-line.ok { color: var(--ok); }
+
+  .card { background: linear-gradient(180deg, var(--panel3), var(--panel)); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow-sm); }
+  .card h3 { margin: 0 0 14px 0; font-size: 12.5px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; display: flex; align-items: center; gap: 8px; }
+  .pill { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.2px; }
+  .pill.blocking { background: var(--danger-dim); color: var(--danger); box-shadow: inset 0 0 0 1px rgba(255,91,106,0.25); }
+  .pill.warning { background: var(--warn-dim); color: var(--warn); box-shadow: inset 0 0 0 1px rgba(255,180,84,0.25); }
+  .pill.info { background: rgba(139,147,167,0.13); color: var(--muted); box-shadow: inset 0 0 0 1px rgba(139,147,167,0.18); }
+  .row { display: flex; align-items: center; justify-content: space-between; padding: 13px 2px; border-bottom: 1px solid var(--border-soft); }
+  .row:last-child { border-bottom: none; }
+  .row .meta { color: var(--muted); font-size: 12px; margin-top: 3px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; padding: 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--border-soft); }
+  tr:hover td { background: rgba(255,255,255,0.015); }
+  .ruleset-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+  .ruleset-row input { margin-bottom: 0; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  .tile { background: linear-gradient(155deg, var(--panel3), var(--panel)); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden; }
+  .tile::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); box-shadow: inset 0 1px 0 rgba(255,255,255,0.04); pointer-events: none; }
+  .tile .n { font-size: 25px; font-weight: 800; letter-spacing: -0.3px; }
+  .tile .l { font-size: 10.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 4px; }
+  .tile.warn .n { color: var(--warn); }
+  .tile.danger .n { color: var(--danger); }
+  .tile.ok .n { color: var(--ok); }
+
+  .conf-bar { width: 56px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .conf-bar > div { height: 100%; background: var(--ok); }
+  .conf-bar.low > div { background: var(--warn); }
+  .conf-bar.vlow > div { background: var(--danger); }
+
+  .expand-toggle { cursor: pointer; color: var(--accent); font-size: 12px; font-weight: 600; }
+  .provenance { margin-top: 10px; padding: 12px 14px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--muted); }
+  .provenance div { margin-bottom: 4px; }
+  .evidence-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .evidence-col { background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-size: 12px; }
+  .evidence-col h4 { margin: 0 0 8px 0; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); }
+
+  .pipeline-strip { display: flex; align-items: flex-start; gap: 0; margin: 6px 0 4px 0; overflow-x: auto; padding: 4px 2px 8px 2px; }
+  .pstage { display: flex; flex-direction: column; align-items: center; min-width: 96px; position: relative; }
+  .pstage .dot { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; border: 2px solid var(--border); background: var(--panel2); color: var(--muted); transition: all .2s ease; }
+  .pstage .dot.done { border-color: var(--ok); color: var(--ok); background: var(--ok-dim); box-shadow: 0 0 0 4px rgba(53,211,153,0.08); }
+  .pstage .dot.running { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); animation: pulse 1.4s infinite; box-shadow: 0 0 0 4px rgba(91,140,255,0.1); }
+  .pstage .dot.escalated, .pstage .dot.failed { border-color: var(--danger); color: var(--danger); background: var(--danger-dim); box-shadow: 0 0 0 4px rgba(255,91,106,0.08); }
+  .pstage .dot.retried, .pstage .dot.degraded { border-color: var(--warn); color: var(--warn); background: var(--warn-dim); box-shadow: 0 0 0 4px rgba(255,180,84,0.08); }
+  .pstage .label { font-size: 10.5px; font-weight: 700; color: var(--muted); margin-top: 8px; text-align: center; text-transform: uppercase; letter-spacing: 0.4px; }
+  .pstage .sub { font-size: 10px; color: var(--muted2); margin-top: 2px; text-align: center; max-width: 104px; }
+  .pline { flex: 1; height: 2px; background: var(--border); margin: 14px -2px 0 -2px; min-width: 16px; }
+  .pline.done { background: linear-gradient(90deg, var(--ok), var(--ok)); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+  .approval-bar { position: fixed; bottom: 0; left: 226px; right: 0; background: linear-gradient(0deg, #14171f, var(--panel)); border-top: 1px solid rgba(255,180,84,0.35); padding: 13px 28px; display: flex; align-items: center; justify-content: space-between; z-index: 40; box-shadow: 0 -10px 30px rgba(0,0,0,0.45); backdrop-filter: blur(8px); }
+  .approval-bar .left { display: flex; align-items: center; gap: 14px; font-size: 13px; }
+  .approval-bar .left b { color: var(--warn); }
+
+  .doc-item { display: flex; align-items: center; justify-content: space-between; padding: 11px 2px; border-bottom: 1px solid var(--border-soft); }
+  .doc-item:last-child { border-bottom: none; }
+  .doc-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--border); margin-right: 11px; font-size: 13px; }
+  .xray-box { margin-top: 10px; background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; white-space: pre-wrap; max-height: 320px; overflow-y: auto; }
+  mark.hl { background: var(--accent); color: #04121a; padding: 1px 3px; border-radius: 3px; font-weight: 600; }
+
+  .copilot { position: fixed; bottom: 70px; right: 20px; width: 350px; background: linear-gradient(180deg, var(--panel3), var(--panel)); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow-lg); z-index: 50; overflow: hidden; }
+  .copilot-header { padding: 12px 15px; border-bottom: 1px solid var(--border-soft); display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 13px; font-weight: 700; background: rgba(91,140,255,0.04); }
+  .copilot-body { padding: 13px 15px; max-height: 320px; overflow-y: auto; }
+  .copilot-msg { margin-bottom: 11px; font-size: 12px; line-height: 1.5; }
+  .copilot-msg .role { color: var(--accent); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px; }
+  .copilot-input { display: flex; gap: 7px; padding: 11px 15px; border-top: 1px solid var(--border-soft); }
+  .copilot-input input { margin-bottom: 0; }
+  .copilot-suggest { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 15px 11px 15px; }
+  .copilot-suggest button { font-size: 11px; padding: 5px 10px; }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 6px; border: 2px solid var(--bg); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted2); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+<script type="text/babel" data-type="module">
+const { useState, useEffect, useCallback } = React;
+
+// ---------------------------------------------------------------------
+// Build-step-free React app (React 18 + Babel Standalone from a CDN,
+// JSX transpiled in-browser) -- see frontend/README.md for the honest
+// trade-off note. Every panel below calls the real REST contract in
+// app/api/main.py (the exact same contract app/mcp/server.py exposes
+// to machine callers) -- nothing here is mocked or simulated
+// client-side. The only "system status" signal shown is a real
+// reachability probe against GET /metrics; there is no fake "5
+// services all green" strip standing in for data this app doesn't
+// actually have (no separate DB/vector/watcher health endpoints exist
+// yet -- see README "what we cut").
+// ---------------------------------------------------------------------
+
+function useApiKey() {
+  const [key, setKey] = useState(localStorage.getItem("doctask_api_key") || "");
+  useEffect(() => { localStorage.setItem("doctask_api_key", key); }, [key]);
+  return [key, setKey];
+}
+
+let CURRENT_API_KEY = "";
+
+function useApiBase() {
+  const [base, setBase] = useState(localStorage.getItem("doctask_api_base") || "http://localhost:8000");
+  useEffect(() => { localStorage.setItem("doctask_api_base", base); }, [base]);
+  return [base, setBase];
+}
+
+async function api(base, path, opts) {
+  const headers = { "Content-Type": "application/json" };
+  if (CURRENT_API_KEY) headers["X-API-Key"] = CURRENT_API_KEY;
+  const res = await fetch(base + path, {
+    headers,
+    ...opts,
+  });
+  const text = await res.text();
+  let body;
+  try { body = text ? JSON.parse(text) : {}; } catch { body = { raw: text }; }
+  if (res.status === 401) throw new Error("Missing or invalid API key — set it in the top bar.");
+  if (res.status === 429) {
+    const retryAfter = res.headers.get("Retry-After");
+    throw new Error(`Rate limited — try again${retryAfter ? " in " + retryAfter + "s" : " shortly"}.`);
+  }
+  if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+  return body;
+}
+
+const STAGE_ORDER = ["intake", "classify", "extract", "reconcile", "check_rules", "commit"];
+const STAGE_LABEL = { intake: "Ingest", classify: "Classify", extract: "Extract", reconcile: "Reconcile", check_rules: "Examine", commit: "Deliver" };
+
+const ICON = {
+  overview: "M3 13h4v7H3v-7Zm7-9h4v16h-4V4Zm7 5h4v11h-4V9Z",
+  ingest: "M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2",
+  approvals: "m5 12 4 4 10-10",
+  register: "M4 5h16M4 12h16M4 19h10",
+  sources: "M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm8 0v5h5",
+  audit: "M12 8v5l3 3M12 21a9 9 0 1 0-9-9",
+  ruleset: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z",
+  cost: "M12 2v20M17 6.5c0-1.9-2.2-3.5-5-3.5S7 4.6 7 6.5 9.2 10 12 10s5 1.6 5 3.5-2.2 3.5-5 3.5-5-1.6-5-3.5",
+};
+function NavIcon({ id }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d={ICON[id]} />
+    </svg>
+  );
+}
+const NAV = [
+  { id: "overview", label: "Overview" },
+  { id: "ingest", label: "Ingest" },
+  { id: "approvals", label: "Approvals", badgeKey: "openItems" },
+  { id: "register", label: "Register" },
+  { id: "sources", label: "Sources" },
+  { id: "audit", label: "Audit Log" },
+  { id: "ruleset", label: "Ruleset" },
+  { id: "cost", label: "Cost" },
+];
+
+function App() {
+  const [base, setBase] = useApiBase();
+  const [apiKey, setApiKey] = useApiKey();
+  CURRENT_API_KEY = apiKey; // read by api() -- module-level since api() has no hook access
+  const [pileId, setPileId] = useState(localStorage.getItem("doctask_pile_id") || "");
+  const [lastRunId, setLastRunId] = useState(localStorage.getItem("doctask_last_run_id") || "");
+  const [tab, setTab] = useState("overview");
+  const [status, setStatus] = useState({ text: "", kind: "" });
+  const [apiUp, setApiUp] = useState(null);
+  const [pendingCount, setPendingCount] = useState(0);
+
+  useEffect(() => { if (pileId) localStorage.setItem("doctask_pile_id", pileId); }, [pileId]);
+  useEffect(() => { if (lastRunId) localStorage.setItem("doctask_last_run_id", lastRunId); }, [lastRunId]);
+
+  const say = (text, kind = "") => setStatus({ text, kind });
+
+  const probe = useCallback(async () => {
+    try { await api(base, "/metrics"); setApiUp(true); }
+    catch { setApiUp(false); }
+  }, [base]);
+  useEffect(() => { probe(); const t = setInterval(probe, 15000); return () => clearInterval(t); }, [probe]);
+
+  const refreshPendingCount = useCallback(async () => {
+    if (!pileId) { setPendingCount(0); return; }
+    try {
+      const p = await api(base, `/piles/${pileId}/pending`);
+      setPendingCount(p.conflicts.length + p.findings.length + p.updates.length);
+    } catch { /* leave last known count on transient errors */ }
+  }, [base, pileId]);
+  useEffect(() => { refreshPendingCount(); }, [refreshPendingCount, tab]);
+
+  return (
+    <div>
+      <div className="topbar">
+        <div className="brand">
+          <span className="mark">◈</span>
+          <h1>DOCTASK <span className="sub">— Vendor &amp; Case Intelligence</span></h1>
+        </div>
+        <div className="health">
+          <span>
+            <span className={"status-dot " + (apiUp === null ? "pending" : apiUp ? "on" : "off")}></span>
+            {apiUp === null ? "checking API…" : apiUp ? "API reachable" : "API unreachable"}
+          </span>
+          <input className="api-input" value={base} onChange={e => setBase(e.target.value)} title="API base URL" />
+          <input className="api-input" value={apiKey} onChange={e => setApiKey(e.target.value)}
+                 placeholder="X-API-Key" title="API key (created via scripts/create_api_key.py)" type="password" />
+        </div>
+      </div>
+      <div className="layout">
+        <aside className="sidebar">
+          <div className="pile-box">
+            <label>Active pile</label>
+            <input placeholder="pile_id (ingest to create one)" value={pileId} onChange={e => setPileId(e.target.value)} />
+            {pileId
+              ? <code className="small">{pileId.slice(0, 8)}…</code>
+              : <span className="empty" style={{ padding: 0 }}>none selected</span>}
+          </div>
+          {NAV.map(n => (
+            <div key={n.id} className={"navitem" + (tab === n.id ? " active" : "")} onClick={() => setTab(n.id)}>
+              <NavIcon id={n.id} />
+              <span className="lbl">{n.label}</span>
+              {n.badgeKey === "openItems" && (
+                <span className={"badge" + (pendingCount === 0 ? " zero" : "")}>{pendingCount}</span>
+              )}
+            </div>
+          ))}
+        </aside>
+        <main className="main">
+          <div className={"status-line" + (status.kind ? " " + status.kind : "")}>{status.text}</div>
+          {tab === "overview" && <OverviewPanel base={base} pileId={pileId} lastRunId={lastRunId} setTab={setTab} say={say} />}
+          {tab === "ingest" && <IngestPanel base={base} pileId={pileId} setPileId={setPileId} setLastRunId={setLastRunId} say={say} />}
+          {tab === "approvals" && <ApprovalsPanel base={base} pileId={pileId} say={say} onChanged={refreshPendingCount} />}
+          {tab === "register" && <RegisterPanel base={base} pileId={pileId} say={say} />}
+          {tab === "sources" && <SourcesPanel base={base} pileId={pileId} say={say} />}
+          {tab === "audit" && <AuditPanel base={base} pileId={pileId} say={say} />}
+          {tab === "ruleset" && <RulesetPanel base={base} pileId={pileId} say={say} />}
+          {tab === "cost" && <CostPanel base={base} pileId={pileId} say={say} />}
+        </main>
+      </div>
+      {pileId && pendingCount > 0 && tab !== "approvals" && (
+        <div className="approval-bar">
+          <div className="left">
+            <span>⚠</span>
+            <span><b>{pendingCount}</b> item{pendingCount === 1 ? "" : "s"} awaiting human review</span>
+          </div>
+          <button onClick={() => setTab("approvals")}>Review &amp; Approve</button>
+        </div>
+      )}
+      <Copilot base={base} pileId={pileId} />
+    </div>
+  );
+}
+
+function confClass(c) {
+  if (c == null) return "";
+  if (c < 0.5) return "vlow";
+  if (c < 0.8) return "low";
+  return "";
+}
+
+function ConfidenceBar({ value }) {
+  if (value == null) return <span className="meta">no confidence recorded</span>;
+  const pct = Math.round(value * 100);
+  return (
+    <span>
+      <span className={"conf-bar " + confClass(value)}><div style={{ width: pct + "%" }} /></span>
+      {pct}%
+    </span>
+  );
+}
+
+// -----------------------------------------------------------------
+// Pipeline strip: renders the exact stage_log rows the graph itself
+// recorded for the most recent run (GET /runs/{id}) as a live-looking
+// INGEST -> UNDERSTAND -> EXAMINE -> UPDATE -> DELIVER strip. This is
+// a visualization of real backend state, not a simulated animation --
+// if a run hasn't reached a stage yet, that dot is genuinely empty.
+// -----------------------------------------------------------------
+function PipelineStrip({ run }) {
+  if (!run) return null;
+  const byName = {};
+  for (const s of run.stages) byName[s.stage_name] = s;
+  const iconFor = (status) => {
+    if (status === "done") return "✓";
+    if (status === "running") return "◉";
+    if (status === "escalated" || status === "failed") return "!";
+    if (status === "retried") return "↻";
+    if (status === "degraded") return "⚠";
+    return "○";
+  };
+  return (
+    <div className="pipeline-strip">
+      {STAGE_ORDER.map((name, i) => {
+        const s = byName[name];
+        const status = s ? s.status : "pending";
+        return (
+          <React.Fragment key={name}>
+            <div className="pstage">
+              <div className={"dot " + status}>{iconFor(status)}</div>
+              <div className="label">{STAGE_LABEL[name]}</div>
+              {s && s.notes && <div className="sub">{s.notes}</div>}
+            </div>
+            {i < STAGE_ORDER.length - 1 && (
+              <div className={"pline " + (status === "done" ? "done" : "")}></div>
+            )}
+          </React.Fragment>
+        );
+      })}
+    </div>
+  );
+}
+</script>
+<script type="text/babel" data-type="module">
+const { useState: useState2, useEffect: useEffect2, useCallback: useCallback2 } = React;
+
+// -----------------------------------------------------------------
+// Overview: real system tiles + the live pipeline strip for the most
+// recent run + "what needs attention" pulled straight from
+// GET /piles/{id}/pending + a glance at the committed register.
+// -----------------------------------------------------------------
+function OverviewPanel({ base, pileId, lastRunId, setTab, say }) {
+  const [reg, setReg] = useState2(null);
+  const [pending, setPending] = useState2(null);
+  const [cost, setCost] = useState2(null);
+  const [run, setRun] = useState2(null);
+
+  const load = useCallback2(async () => {
+    if (!pileId) return;
+    try {
+      const [r, p, c] = await Promise.all([
+        api(base, `/piles/${pileId}/register`),
+        api(base, `/piles/${pileId}/pending`),
+        api(base, `/piles/${pileId}/cost`),
+      ]);
+      setReg(r); setPending(p); setCost(c);
+      if (lastRunId) {
+        try { setRun(await api(base, `/runs/${lastRunId}`)); } catch { setRun(null); }
+      }
+    } catch (e) { say(e.message, "err"); }
+  }, [base, pileId, lastRunId]);
+  useEffect2(() => { load(); }, [load]);
+
+  if (!pileId) return <div className="empty">Select or create a pile first — or go to Ingest to create one.</div>;
+  if (!reg || !pending || !cost) return <div className="empty">Loading…</div>;
+
+  const fields = Object.values(reg);
+  const conflictCount = pending.conflicts.length;
+  const findingCount = pending.findings.length;
+  const updateCount = pending.updates.length;
+  const blocking = pending.findings.filter(f => f.severity === "blocking").length;
+  const totalIssues = conflictCount + findingCount + updateCount;
+  const health = fields.length === 0 && totalIssues === 0 ? 100
+    : Math.max(0, Math.round(100 - (conflictCount * 12) - (findingCount * 8) - (blocking * 10) - (updateCount * 3)));
+
+  return (
+    <div>
+      {run && (
+        <div className="card">
+          <h3>Agent pipeline — most recent run</h3>
+          <PipelineStrip run={run} />
+          <div className="meta" style={{ marginTop: 10 }}>
+            run {run.run.id.slice(0, 8)}… · status <b>{run.run.status}</b>
+            {totalIssues > 0 && <> · waiting for human approval</>}
+          </div>
+        </div>
+      )}
+      <div className="tiles">
+        <div className={"tile " + (health >= 80 ? "ok" : health >= 50 ? "warn" : "danger")}>
+          <div className="n">{health}%</div><div className="l">Case Health</div>
+        </div>
+        <div className="tile"><div className="n">{fields.length}</div><div className="l">Register Fields</div></div>
+        <div className={"tile " + (totalIssues > 0 ? "warn" : "ok")}>
+          <div className="n">{totalIssues}</div><div className="l">Open Items</div>
+        </div>
+        <div className="tile"><div className="n">${cost.total_cost_usd.toFixed(2)}</div><div className="l">Cost So Far</div></div>
+      </div>
+
+      <div className="card">
+        <h3>What needs attention</h3>
+        {totalIssues === 0 && <div className="empty">Nothing pending — clean, per the last rule check.</div>}
+        {pending.conflicts.map(c => (
+          <div className="row" key={c.id}>
+            <div>
+              <div>Conflict on <strong>{c.field_name}</strong></div>
+              <div className="meta">{c.existing_value ?? "∅"} → {c.incoming_value}</div>
+            </div>
+            <button className="ghost small" onClick={() => setTab("approvals")}>Review</button>
+          </div>
+        ))}
+        {pending.findings.map(f => (
+          <div className="row" key={f.id}>
+            <div>
+              <div>{f.description} <span className={"pill " + f.severity}>{f.severity}</span></div>
+              <div className="meta">rule {f.rule_id}{f.source_filename ? " · " + f.source_filename : ""}</div>
+            </div>
+            <button className="ghost small" onClick={() => setTab("approvals")}>Review</button>
+          </div>
+        ))}
+        {pending.updates.map(u => (
+          <div className="row" key={u.id}>
+            <div>
+              <div>New field <strong>{u.field_name}</strong>: <span className="fieldval">{u.incoming_value}</span></div>
+              <div className="meta">from {u.incoming_document}</div>
+            </div>
+            <button className="ghost small" onClick={() => setTab("approvals")}>Review</button>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h3>Case Register at a glance</h3>
+        {fields.length === 0 && <div className="empty">No committed fields yet — every extracted field is either pending approval or hasn't been ingested.</div>}
+        {fields.map(f => (
+          <div className="row" key={f.field_name}>
+            <div>
+              <div>{f.field_name}: <span className="fieldval">{f.field_value}</span></div>
+              <div className="meta">{f.source_filename} · v{f.version}</div>
+            </div>
+            <ConfidenceBar value={f.source_confidence} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Copilot({ base, pileId }) {
+  const [open, setOpen] = useState2(false);
+  const [busy, setBusy] = useState2(false);
+  const [msgs, setMsgs] = useState2([
+    { role: "copilot", text: "Ask me about this case. I call the /copilot endpoint, which uses a real Claude call when ANTHROPIC_API_KEY is set, or a local heuristic otherwise." }
+  ]);
+  const [input, setInput] = useState2("");
+
+  const ask = async (question) => {
+    if (!pileId) {
+      setMsgs(m => [...m, { role: "you", text: question }, { role: "copilot", text: "No pile selected yet — create or select one first." }]);
+      return;
+    }
+    setBusy(true);
+    const priorTurns = msgs.filter(m => m.role === "you" || m.role === "copilot");
+    setMsgs(m => [...m, { role: "you", text: question }]);
+    try {
+      const result = await api(base, `/piles/${pileId}/copilot`, {
+        method: "POST",
+        body: JSON.stringify({ question, prior_turns: priorTurns }),
+      });
+      const prefix = result.mode === "generated" ? "" : "[heuristic — no live model] ";
+      setMsgs(m => [...m, { role: "copilot", text: prefix + result.answer }]);
+    } catch (e) {
+      setMsgs(m => [...m, { role: "copilot", text: "Couldn't reach the API: " + e.message }]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submit = () => {
+    if (!input.trim() || busy) return;
+    ask(input.trim());
+    setInput("");
+  };
+
+  return (
+    <div className="copilot">
+      <div className="copilot-header" onClick={() => setOpen(!open)}>
+        <span>Case Copilot</span>
+        <span>{open ? "▾" : "▸"}</span>
+      </div>
+      {open && (
+        <>
+          <div className="copilot-body">
+            {msgs.map((m, i) => (
+              <div className="copilot-msg" key={i}>
+                <div className="role">{m.role}</div>
+                <div>{m.text}</div>
+              </div>
+            ))}
+            {busy && <div className="copilot-msg meta">thinking…</div>}
+          </div>
+          <div className="copilot-suggest">
+            <button className="ghost" onClick={() => ask("What's the status of this case?")}>Status?</button>
+            <button className="ghost" onClick={() => ask("What still needs my approval?")}>Needs approval?</button>
+            <button className="ghost" onClick={() => ask("What changed most recently and why?")}>Recent changes?</button>
+          </div>
+          <div className="copilot-input">
+            <input value={input} onChange={e => setInput(e.target.value)}
+                   onKeyDown={e => e.key === "Enter" && submit()} placeholder="Ask about this case…" />
+            <button onClick={submit} disabled={busy}>Send</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function IngestPanel({ base, pileId, setPileId, setLastRunId, say }) {
+  const [pileName, setPileName] = useState2("");
+  const [filename, setFilename] = useState2("");
+  const [rawText, setRawText] = useState2("");
+  const [file, setFile] = useState2(null);
+  const [busy, setBusy] = useState2(false);
+  const [lastResult, setLastResult] = useState2(null);
+
+  const submitText = async () => {
+    setBusy(true);
+    try {
+      const body = { filename: filename || "document.txt", raw_text: rawText };
+      if (pileId) body.pile_id = pileId; else body.pile_name = pileName || "Untitled case";
+      const result = await api(base, "/ingest", { method: "POST", body: JSON.stringify(body) });
+      setLastResult(result);
+      setPileId(result.pile_id);
+      setLastRunId(result.run_id);
+      say(`ingested — ${result.facts_extracted} fact(s), ${result.updates_awaiting_approval} field(s) awaiting approval, ${result.conflicts} conflict(s), ${result.findings} finding(s)`, "ok");
+      setRawText("");
+    } catch (e) { say(e.message, "err"); }
+    finally { setBusy(false); }
+  };
+
+  const submitFile = async () => {
+    if (!file) { say("choose a file first", "err"); return; }
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      if (pileId) form.append("pile_id", pileId); else form.append("pile_name", pileName || "Untitled case");
+      const res = await fetch(base + "/ingest/upload", {
+        method: "POST",
+        body: form,
+        headers: CURRENT_API_KEY ? { "X-API-Key": CURRENT_API_KEY } : {},
+      });
+      if (res.status === 401) throw new Error("Missing or invalid API key — set it in the top bar.");
+      if (res.status === 429) {
+        const retryAfter = res.headers.get("Retry-After");
+        throw new Error(`Rate limited — try again${retryAfter ? " in " + retryAfter + "s" : " shortly"}.`);
+      }
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.detail || `HTTP ${res.status}`);
+      setLastResult(result);
+      setPileId(result.pile_id);
+      setLastRunId(result.run_id);
+      say(`ingested ${file.name} — ${result.facts_extracted} fact(s), ${result.updates_awaiting_approval} field(s) awaiting approval`, "ok");
+      setFile(null);
+    } catch (e) { say(e.message, "err"); }
+    finally { setBusy(false); }
+  };
+
+  return (
+    <div>
+      <div className="card">
+        <h3>Drop a document (PDF / DOCX / TXT / MD)</h3>
+        <input type="file" accept=".pdf,.docx,.txt,.md" onChange={e => setFile(e.target.files[0] || null)} />
+        {!pileId && (
+          <>
+            <label>New case name</label>
+            <input value={pileName} onChange={e => setPileName(e.target.value)} placeholder="e.g. Acme Analytics — Priya Raman" />
+          </>
+        )}
+        <button onClick={submitFile} disabled={busy || !file}>{busy ? "Ingesting…" : "Upload &amp; Ingest"}</button>
+        {file && <div className="meta" style={{ marginTop: 6 }}>{file.name} · {(file.size / 1024).toFixed(1)} KB</div>}
+      </div>
+
+      <div className="card">
+        <h3>Or paste raw text</h3>
+        {!pileId && (
+          <>
+            <label>New case name</label>
+            <input value={pileName} onChange={e => setPileName(e.target.value)} placeholder="e.g. Acme Analytics — Priya Raman" />
+          </>
+        )}
+        <label>Filename</label>
+        <input value={filename} onChange={e => setFilename(e.target.value)} placeholder="document.txt" />
+        <label>Raw text</label>
+        <textarea value={rawText} onChange={e => setRawText(e.target.value)} />
+        <button onClick={submitText} disabled={busy || !rawText.trim()}>{busy ? "Ingesting…" : "Ingest"}</button>
+      </div>
+
+      {lastResult && (
+        <div className="card">
+          <h3>Last ingest result</h3>
+          <pre style={{ margin: 0, fontSize: 12, color: "var(--muted)", whiteSpace: "pre-wrap" }}>
+            {JSON.stringify(lastResult, null, 2)}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------
+// Approvals: the centerpiece human gate -- conflicts, findings, AND
+// first-time field updates (pending_updates) all resolve through the
+// same POST /piles/{id}/resolve endpoint with item_type
+// conflict|finding|update. Nothing reaches the register from here
+// without an explicit decision.
+// -----------------------------------------------------------------
+function ApprovalsPanel({ base, pileId, say, onChanged }) {
+  const [items, setItems] = useState2(null);
+  const [busyId, setBusyId] = useState2(null);
+  const [expandedId, setExpandedId] = useState2(null);
+
+  const load = useCallback2(async () => {
+    if (!pileId) return;
+    try { setItems(await api(base, `/piles/${pileId}/pending`)); }
+    catch (e) { say(e.message, "err"); }
+  }, [base, pileId]);
+  useEffect2(() => { load(); }, [load]);
+
+  const resolve = async (item_id, item_type, decision) => {
+    setBusyId(item_id);
+    try {
+      await api(base, `/piles/${pileId}/resolve`, {
+        method: "POST",
+        body: JSON.stringify({ item_id, item_type, decision }),
+      });
+      say(`${item_type} ${decision}`, "ok");
+      await load();
+      onChanged && onChanged();
+    } catch (e) { say(e.message, "err"); }
+    finally { setBusyId(null); }
+  };
+
+  if (!pileId) return <div className="empty">Select or create a pile first.</div>;
+  if (!items) return <div className="empty">Loading…</div>;
+
+  const rows = [
+    ...items.conflicts.map(c => ({ ...c, kind: "conflict" })),
+    ...items.findings.map(f => ({ ...f, kind: "finding" })),
+    ...items.updates.map(u => ({ ...u, kind: "update" })),
+  ];
+
+  return (
+    <div className="card">
+      <h3>Pending human review — {rows.length} item{rows.length === 1 ? "" : "s"}</h3>
+      {rows.length === 0 && <div className="empty">Nothing pending. An honest clean report if this pile has been ingested and rule-checked — not a bug.</div>}
+      {rows.map(item => (
+        <div key={item.id} style={{ borderBottom: "1px solid var(--border)", padding: "12px 0" }}>
+          <div className="row" style={{ padding: 0, border: "none" }}>
+            <div>
+              <div>
+                {item.kind === "conflict" && <>Conflict on <strong>{item.field_name}</strong></>}
+                {item.kind === "finding" && <>{item.description} <span className={"pill " + item.severity}>{item.severity}</span></>}
+                {item.kind === "update" && <>New field <strong>{item.field_name}</strong>: <span className="fieldval">{item.incoming_value}</span></>}
+              </div>
+              <div className="meta">{item.kind} · id {item.id.slice(0, 8)}…</div>
+            </div>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <span className="expand-toggle" onClick={() => setExpandedId(expandedId === item.id ? null : item.id)}>
+                {expandedId === item.id ? "hide evidence" : "why?"}
+              </span>
+              <button className="approve small" disabled={busyId === item.id} onClick={() => resolve(item.id, item.kind, "approved")}>Approve</button>
+              <button className="reject small" disabled={busyId === item.id} onClick={() => resolve(item.id, item.kind, "rejected")}>Reject</button>
+            </div>
+          </div>
+          {expandedId === item.id && item.kind === "conflict" && (
+            <div className="evidence-cols">
+              <div className="evidence-col">
+                <h4>Existing value</h4>
+                <div>{item.existing_value ?? <span className="meta">no prior value</span>}</div>
+                {item.existing_document && <div className="meta">from {item.existing_document}</div>}
+                {item.existing_confidence != null && <div style={{ marginTop: 6 }}><ConfidenceBar value={item.existing_confidence} /></div>}
+              </div>
+              <div className="evidence-col">
+                <h4>Incoming value</h4>
+                <div>{item.incoming_value}</div>
+                <div className="meta">from {item.incoming_document}</div>
+                {item.incoming_confidence != null && <div style={{ marginTop: 6 }}><ConfidenceBar value={item.incoming_confidence} /></div>}
+              </div>
+            </div>
+          )}
+          {expandedId === item.id && item.kind === "finding" && (
+            <div className="provenance">
+              <div><strong>Rule:</strong> {item.rule_id}</div>
+              <div><strong>Severity:</strong> {item.severity}</div>
+              {item.source_filename && <div><strong>Source document:</strong> {item.source_filename}</div>}
+              {item.char_start != null && <div><strong>Span:</strong> chars {item.char_start}-{item.char_end}</div>}
+            </div>
+          )}
+          {expandedId === item.id && item.kind === "update" && (
+            <div className="provenance">
+              <div><strong>Proposed value:</strong> {item.incoming_value}</div>
+              <div><strong>Source document:</strong> {item.incoming_document}</div>
+              {item.incoming_confidence != null && <div style={{ marginTop: 6 }}><ConfidenceBar value={item.incoming_confidence} /></div>}
+              <div style={{ marginTop: 6 }}>This field has never existed in the register — approving commits its first value.</div>
+            </div>
+          )}
+        </div>
+      ))}
+      <div style={{ marginTop: 12 }}><button className="ghost" onClick={load}>Refresh</button></div>
+    </div>
+  );
+}
+
+function RegisterPanel({ base, pileId, say }) {
+  const [reg, setReg] = useState2(null);
+  const [timelines, setTimelines] = useState2({});
+  const [expanded, setExpanded] = useState2(null);
+  const [xray, setXray] = useState2(null);
+  const load = useCallback2(async () => {
+    if (!pileId) return;
+    try { setReg(await api(base, `/piles/${pileId}/register`)); }
+    catch (e) { say(e.message, "err"); }
+  }, [base, pileId]);
+  useEffect2(() => { load(); }, [load]);
+
+  const toggle = async (fieldName) => {
+    if (expanded === fieldName) { setExpanded(null); setXray(null); return; }
+    setExpanded(fieldName);
+    setXray(null);
+    if (!timelines[fieldName]) {
+      try {
+        const d = await api(base, `/piles/${pileId}/diff?field_name=${encodeURIComponent(fieldName)}`);
+        setTimelines(t => ({ ...t, [fieldName]: d.changes }));
+      } catch (e) { say(e.message, "err"); }
+    }
+  };
+
+  const openXray = async (f) => {
+    if (!f.source_document_id) return;
+    try {
+      const doc = await api(base, `/piles/${pileId}/documents/${f.source_document_id}`);
+      setXray({ fieldName: f.field_name, doc, charStart: f.char_start, charEnd: f.char_end });
+    } catch (e) { say(e.message, "err"); }
+  };
+
+  if (!pileId) return <div className="empty">Select or create a pile first.</div>;
+  if (!reg) return <div className="empty">Loading…</div>;
+  const fields = Object.values(reg);
+  const highRisk = fields.filter(f => f.source_confidence != null && f.source_confidence < 0.5).length;
+
+  return (
+    <div>
+      <div className="tiles">
+        <div className="tile"><div className="n">{fields.length}</div><div className="l">Committed Fields</div></div>
+        <div className={"tile " + (highRisk > 0 ? "warn" : "ok")}><div className="n">{highRisk}</div><div className="l">Low Confidence</div></div>
+      </div>
+      <div className="card">
+        <h3>Case Register — the grounded, live deliverable</h3>
+        {fields.length === 0 && <div className="empty">No committed fields yet. Extracted fields wait in Approvals until a human commits them.</div>}
+        {fields.map(f => (
+          <div key={f.field_name} style={{ borderBottom: "1px solid var(--border)", padding: "12px 0" }}>
+            <div className="row" style={{ padding: 0, border: "none" }}>
+              <div>
+                <div>{f.field_name}: <span className="fieldval">{f.field_value}</span></div>
+                <div className="meta">v{f.version} · {f.source_filename}</div>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <ConfidenceBar value={f.source_confidence} />
+                <span className="expand-toggle" onClick={() => toggle(f.field_name)}>
+                  {expanded === f.field_name ? "hide provenance" : "show provenance"}
+                </span>
+              </div>
+            </div>
+            {expanded === f.field_name && (
+              <div className="provenance">
+                <div><strong>Source document:</strong> {f.source_filename}</div>
+                <div><strong>Source fact:</strong> <code className="small">{f.source_fact_id.slice(0, 8)}…</code>
+                  {f.char_start != null && ` · chars ${f.char_start}-${f.char_end}`}</div>
+                <div><strong>Extraction confidence:</strong> {f.source_confidence != null ? Math.round(f.source_confidence * 100) + "%" : "n/a"}</div>
+                {f.char_start != null && f.source_document_id && (
+                  <div style={{ marginTop: 6 }}>
+                    <span className="expand-toggle" onClick={() => openXray(f)}>view exact source text (X-ray)</span>
+                  </div>
+                )}
+                {xray && xray.fieldName === f.field_name && (
+                  <div className="xray-box">
+                    {xray.doc.raw_text.slice(0, xray.charStart)}
+                    <mark className="hl">{xray.doc.raw_text.slice(xray.charStart, xray.charEnd)}</mark>
+                    {xray.doc.raw_text.slice(xray.charEnd)}
+                  </div>
+                )}
+                <div style={{ marginTop: 8 }}><strong>Value history:</strong></div>
+                {!timelines[f.field_name] && <div>loading…</div>}
+                {timelines[f.field_name] && timelines[f.field_name].length === 0 && <div>no changes recorded</div>}
+                {timelines[f.field_name] && timelines[f.field_name].map((c, i) => (
+                  <div key={i}>{new Date(c.changed_at).toLocaleString()} — {c.old_value ?? "∅"} → {c.new_value} ({c.reason}, from {c.source_document})</div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+        <div style={{ marginTop: 12 }}><button className="ghost" onClick={load}>Refresh</button></div>
+      </div>
+    </div>
+  );
+}
+
+// -----------------------------------------------------------------
+// Sources: real document list (GET /piles/{id}/documents, added
+// alongside this redesign) with an X-ray viewer per document reusing
+// the same GET /piles/{id}/documents/{doc_id} the Register panel uses.
+// -----------------------------------------------------------------
+function SourcesPanel({ base, pileId, say }) {
+  const [docs, setDocs] = useState2(null);
+  const [openDocId, setOpenDocId] = useState2(null);
+  const [openDoc, setOpenDoc] = useState2(null);
+
+  const load = useCallback2(async () => {
+    if (!pileId) return;
+    try { const r = await api(base, `/piles/${pileId}/documents`); setDocs(r.documents); }
+    catch (e) { say(e.message, "err"); }
+  }, [base, pileId]);
+  useEffect2(() => { load(); }, [load]);
+
+  const toggleDoc = async (doc) => {
+    if (openDocId === doc.id) { setOpenDocId(null); setOpenDoc(null); return; }
+    setOpenDocId(doc.id);
+    try { setOpenDoc(await api(base, `/piles/${pileId}/documents/${doc.id}`)); }
+    catch (e) { say(e.message, "err"); }
+  };
+
+  if (!pileId) return <div className="empty">Select or create a pile first.</div>;
+  if (!docs) return <div className="empty">Loading…</div>;
+
+  return (
+    <div className="card">
+      <h3>Sources — {docs.length} document{docs.length === 1 ? "" : "s"}</h3>
+      {docs.length === 0 && <div className="empty">No documents ingested yet.</div>}
+      {docs.map(d => (
+        <div key={d.id}>
+          <div className="doc-item">
+            <div style={{ display: "flex", alignItems: "center" }}>
+              <span className="doc-icon">📄</span>
+              <div>
+                <div>{d.filename}</div>
+                <div className="meta">{d.char_count} chars · ingested {new Date(d.ingested_at).toLocaleString()}{d.doc_type ? " · " + d.doc_type : ""}</div>
+              </div>
+            </div>
+            <span className="expand-toggle" onClick={() => toggleDoc(d)}>{openDocId === d.id ? "hide" : "view"}</span>
+          </div>
+          {openDocId === d.id && openDoc && (
+            <div className="xray-box">{openDoc.raw_text}</div>
+          )}
+        </div>
+      ))}
+      <div style={{ marginTop: 12 }}><button className="ghost" onClick={load}>Refresh</button></div>
+    </div>
+  );
+}
+
+function AuditPanel({ base, pileId, say }) {
+  const [diff, setDiff] = useState2(null);
+  const load = useCallback2(async () => {
+    if (!pileId) return;
+    try { setDiff(await api(base, `/piles/${pileId}/diff`)); }
+    catch (e) { say(e.message, "err"); }
+  }, [base, pileId]);
+  useEffect2(() => { load(); }, [load]);
+
+  if (!pileId) return <div className="empty">Select or create a pile first.</div>;
+  if (!diff) return <div className="empty">Loading…</div>;
+  const changes = [...diff.changes].reverse(); // newest first, like an activity feed
+
+  return (
+    <div className="card">
+      <h3>Audit log — what changed, when, and because of which source</h3>
+      {changes.length === 0 && <div className="empty">No committed changes recorded yet.</div>}
+      {changes.map((c, i) => (
+        <div className="row" key={i}>
+          <div>
+            <div><strong>{c.field_name}</strong>: {c.old_value ?? "∅"} → {c.new_value}</div>
+            <div className="meta">{c.reason} · from {c.source_document} · {new Date(c.changed_at).toLocaleString()}</div>
+          </div>
+        </div>
+      ))}
+      <div style={{ marginTop: 12 }}><button className="ghost" onClick={load}>Refresh</button></div>
+    </div>
+  );
+}
+
+function RulesetPanel({ base, pileId, say }) {
+  const [rules, setRules] = useState2([{ id: "", requires_field: "", description: "", severity: "warning" }]);
+  const [isDefault, setIsDefault] = useState2(true);
+
+  const load = useCallback2(async () => {
+    if (!pileId) return;
+    try {
+      const data = await api(base, `/piles/${pileId}/ruleset`);
+      setRules(data.rules);
+      setIsDefault(data.is_default);
+    } catch (e) { say(e.message, "err"); }
+  }, [base, pileId]);
+  useEffect2(() => { load(); }, [load]);
+
+  const update = (i, key, val) => {
+    const next = [...rules]; next[i] = { ...next[i], [key]: val }; setRules(next);
+  };
+  const addRow = () => setRules([...rules, { id: "", requires_field: "", description: "", severity: "warning" }]);
+
+  const save = async () => {
+    try {
+      await api(base, `/piles/${pileId}/ruleset`, { method: "POST", body: JSON.stringify({ rules }) });
+      say("ruleset saved — future ingests against this pile check against it", "ok");
+      await load();
+    } catch (e) { say(e.message, "err"); }
+  };
+
+  if (!pileId) return <div className="empty">Select or create a pile first.</div>;
+
+  return (
+    <div className="card">
+      <h3>Rule checklist for this pile {isDefault && <span className="pill info">using default checklist</span>}</h3>
+      {rules.map((r, i) => (
+        <div className="ruleset-row" key={i}>
+          <input style={{ flex: "0 0 120px" }} placeholder="rule id" value={r.id} onChange={e => update(i, "id", e.target.value)} />
+          <input style={{ flex: "0 0 140px" }} placeholder="requires_field" value={r.requires_field} onChange={e => update(i, "requires_field", e.target.value)} />
+          <input placeholder="description" value={r.description} onChange={e => update(i, "description", e.target.value)} />
+          <select style={{ flex: "0 0 110px" }} value={r.severity} onChange={e => update(i, "severity", e.target.value)}>
+            <option value="info">info</option>
+            <option value="warning">warning</option>
+            <option value="blocking">blocking</option>
+          </select>
+        </div>
+      ))}
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+        <button className="ghost" onClick={addRow}>+ Add rule</button>
+        <button onClick={save}>Save ruleset</button>
+      </div>
+    </div>
+  );
+}
+
+function CostPanel({ base, pileId, say }) {
+  const [cost, setCost] = useState2(null);
+  const load = useCallback2(async () => {
+    if (!pileId) return;
+    try { setCost(await api(base, `/piles/${pileId}/cost`)); }
+    catch (e) { say(e.message, "err"); }
+  }, [base, pileId]);
+  useEffect2(() => { load(); }, [load]);
+
+  if (!pileId) return <div className="empty">Select or create a pile first.</div>;
+  if (!cost) return <div className="empty">Loading…</div>;
+
+  return (
+    <div className="card">
+      <h3>Cost — pile-level cost/time tracking</h3>
+      <div className="row"><div>Total cost</div><div className="fieldval">${cost.total_cost_usd.toFixed(4)}</div></div>
+      <div className="row"><div>Tokens (in / out)</div><div className="fieldval">{cost.total_input_tokens} / {cost.total_output_tokens}</div></div>
+      <div className="row"><div>Runs</div><div className="fieldval">{cost.run_count}</div></div>
+      <h3 style={{ marginTop: 18 }}>By stage</h3>
+      <table>
+        <thead><tr><th>Stage</th><th>Runs</th><th>Cost</th><th>Tokens in/out</th></tr></thead>
+        <tbody>
+          {cost.by_stage.map(s => (
+            <tr key={s.stage_name}>
+              <td>{s.stage_name}</td>
+              <td>{s.times_run}</td>
+              <td>${Number(s.cost_usd).toFixed(4)}</td>
+              <td>{s.input_tokens} / {s.output_tokens}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div style={{ marginTop: 12 }}><button className="ghost" onClick={load}>Refresh</button></div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
