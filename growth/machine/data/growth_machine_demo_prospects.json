@@ -1,0 +1,67 @@
+[
+  {
+    "firm_name": "Fixture Firm A \u2014 RFE Rework (fake, offline test double)",
+    "location": "Test City, ZZ",
+    "practice_areas": [
+      "Family-based immigration"
+    ],
+    "firm_size": "solo",
+    "public_signal": "Fixture record for offline testing, not a real firm.",
+    "contact_role": "Unknown (discovered record \u2014 role not yet researched)",
+    "source_url": "https://example.invalid/fixture-firm-a",
+    "contacted": false,
+    "discovered_via": "discover.py live search"
+  },
+  {
+    "firm_name": "Fixture Firm B \u2014 Manual Drafting (fake, offline test double)",
+    "location": "Test City, ZZ",
+    "practice_areas": [
+      "H-1B"
+    ],
+    "firm_size": "boutique",
+    "public_signal": "Fixture record for offline testing, not a real firm.",
+    "contact_role": "Unknown (discovered record \u2014 role not yet researched)",
+    "source_url": "https://example.invalid/fixture-firm-b",
+    "contacted": false,
+    "discovered_via": "discover.py live search"
+  },
+  {
+    "firm_name": "Fixture Firm C \u2014 Custom Briefs (fake, offline test double)",
+    "location": "Test City, ZZ",
+    "practice_areas": [
+      "Asylum"
+    ],
+    "firm_size": "solo",
+    "public_signal": "Fixture record for offline testing, not a real firm.",
+    "contact_role": "Unknown (discovered record \u2014 role not yet researched)",
+    "source_url": "https://example.invalid/fixture-firm-c",
+    "contacted": false,
+    "discovered_via": "discover.py live search"
+  },
+  {
+    "firm_name": "Fixture Firm D \u2014 Late-Night Prep (fake, offline test double)",
+    "location": "Test City, ZZ",
+    "practice_areas": [
+      "Adjustment of status"
+    ],
+    "firm_size": "boutique",
+    "public_signal": "Fixture record for offline testing, not a real firm.",
+    "contact_role": "Unknown (discovered record \u2014 role not yet researched)",
+    "source_url": "https://example.invalid/fixture-firm-d",
+    "contacted": false,
+    "discovered_via": "discover.py live search"
+  },
+  {
+    "firm_name": "Fixture Firm E \u2014 High Volume Solo (fake, offline test double)",
+    "location": "Test City, ZZ",
+    "practice_areas": [
+      "Waivers"
+    ],
+    "firm_size": "solo",
+    "public_signal": "Fixture record for offline testing, not a real firm.",
+    "contact_role": "Unknown (discovered record \u2014 role not yet researched)",
+    "source_url": "https://example.invalid/fixture-firm-e",
+    "contacted": false,
+    "discovered_via": "discover.py live search"
+  }
+]

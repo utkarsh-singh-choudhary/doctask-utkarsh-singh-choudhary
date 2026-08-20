@@ -1,0 +1,42 @@
+[
+  {
+    "firm_name": "Whitfield Immigration Law",
+    "location": "Denver, CO",
+    "practice_areas": ["EB-1", "O-1 visas", "National Interest Waiver"],
+    "firm_size": "solo",
+    "public_signal": "Firm's 'About' page states the attorney personally drafts every recommendation letter framework from scratch per case.",
+    "contact_role": "Founding Attorney"
+  },
+  {
+    "firm_name": "Nguyen Tran Immigration Law",
+    "location": "San Jose, CA",
+    "practice_areas": ["Family petitions", "Consular processing", "I-751 removal of conditions"],
+    "firm_size": "solo",
+    "public_signal": "Google review from a client mentions a 3-week delay attributed to 'paperwork revisions going back and forth.'",
+    "contact_role": "Managing Attorney"
+  },
+  {
+    "firm_name": "Boutin Legal Group - Immigration Division",
+    "location": "Miami, FL",
+    "practice_areas": ["Investor visas (EB-5)", "E-2 treaty investor"],
+    "firm_size": "boutique (4-7 attorneys)",
+    "public_signal": "Firm newsletter references a new hire specifically for 'document QA' work, signaling a manual bottleneck.",
+    "contact_role": "Operations Lead"
+  },
+  {
+    "firm_name": "Abioye & Cole Immigration Attorneys",
+    "location": "Newark, NJ",
+    "practice_areas": ["Asylum", "TPS applications", "I-589"],
+    "firm_size": "boutique (2-4 attorneys)",
+    "public_signal": "AILA directory shows two attorneys covering a caseload typical of firms 3x their size.",
+    "contact_role": "Senior Associate"
+  },
+  {
+    "firm_name": "Kowalski Immigration Services",
+    "location": "Chicago, IL",
+    "practice_areas": ["H-1B", "TN visas", "PERM"],
+    "firm_size": "solo",
+    "public_signal": "LinkedIn article by the attorney titled 'The Hidden Cost of RFE Response Time' discussing manual drafting delays.",
+    "contact_role": "Managing Attorney"
+  }
+]

@@ -1,0 +1,195 @@
+{
+  "run_started_at": "2026-08-12T07:40:07.857158+00:00",
+  "queries_run": [],
+  "search_client": "FakeSearchClient",
+  "firms_discovered_this_run": 0,
+  "firms_newly_added": 0,
+  "firms_scored": 9,
+  "firms_qualified": 8,
+  "firms_rejected": 1,
+  "drafts_written": 8,
+  "stage_timings": {
+    "discover_seconds": 0.000148,
+    "enrich_and_score_seconds": 0.00053,
+    "personalize_seconds": 0.000155,
+    "log_seconds": 1.2e-05
+  },
+  "safety_note": "NO OUTBOUND SEND OCCURRED. Discovery only reads public web content via Claude's web_search tool (or the offline FakeSearchClient). No email, DM, or message was transmitted to any real person or company.",
+  "rejected_firms": [
+    {
+      "firm_name": "Goel & Anderson",
+      "icp_score": 70,
+      "icp_reasons": [
+        "firm_size 'mid-size (verified: 2+ named partners plus multiple associate attorneys per their own team page -- larger than the 2-8 attorney 'boutique' band this audience targets; kept in this list because the pain signal is genuine and strong, but flagged as an imperfect audience-size fit, not silently included as if it matched)' reads mid-size/large, not solo/boutique",
+        "practice areas match document-heavy signals: noid, rfe",
+        "specific pain tag(s) matched: rfe_rework",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed",
+        "HARD GATE: firm size reads mid-size/large -- out of audience by definition (target is 2-8 attorney solo/boutique firms), regardless of how strong other signals score"
+      ]
+    }
+  ],
+  "review_queue": [
+    {
+      "firm_name": "Law Office of Karin Wolman",
+      "icp_score": 100,
+      "icp_priority": "A",
+      "icp_reasons": [
+        "firm_size 'solo (verified: sole practitioner per firm's own attorney bio)' matches solo/boutique target",
+        "practice areas match document-heavy signals: eb-1, extraordinary ability, niw, o-1",
+        "specific pain tag(s) matched: rfe_rework",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Attorney's own published article on handling RFEs for extraordinary-ability, outstanding-researcher, and NIW petitions walks through recurring USCIS RFE argument patterns for these case types, indicating hands-on, case-by-case RFE response drafting is a routine part of this solo practice.",
+      "source_url": "https://kwvisalaw.com/articles/how-to-handle-rfes-for-the-extraordinary-worker-2/",
+      "pain_tags": [
+        "rfe_rework"
+      ],
+      "draft_subject": "A faster way to handle o-1 extraordinary ability paperwork at Law Office of Karin Wolman",
+      "draft_body": "Hi \u2014 reaching out to Sole Practitioner at Law Office of Karin Wolman.\n\nCame across your firm's work in o-1 extraordinary ability, and noticed how much of an RFE response ends up being document rework rather than new legal analysis. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    },
+    {
+      "firm_name": "Stelmakh & Associates",
+      "icp_score": 100,
+      "icp_priority": "A",
+      "icp_reasons": [
+        "firm_size 'boutique (verified: firm's own site states a 3-person case team -- managing attorney, one associate attorney, one paralegal)' matches solo/boutique target",
+        "practice areas match document-heavy signals: eb-1, o-1, rfe",
+        "specific pain tag(s) matched: rfe_rework, template_maintenance",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Firm's site explicitly states petitions are not templated (\"we don't craft cookie-cutter petitions\") and that RFE responses are prepared and filed by the same small team at no extra charge, indicating case-by-case manual drafting work is routine and absorbed in-house rather than outsourced.",
+      "source_url": "https://stelmakhlaw.com/",
+      "pain_tags": [
+        "rfe_rework",
+        "template_maintenance"
+      ],
+      "draft_subject": "A faster way to handle o-1 paperwork at Stelmakh & Associates",
+      "draft_body": "Hi \u2014 reaching out to Managing Attorney at Stelmakh & Associates.\n\nCame across your firm's work in o-1, and noticed the turnaround hit whenever an RFE comes back and half your supporting documents need re-drafting under deadline pressure. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    },
+    {
+      "firm_name": "BCA Law Firm",
+      "icp_score": 95,
+      "icp_priority": "A",
+      "icp_reasons": [
+        "firm_size 'small (verified: founder + at least 2 named associate attorneys per firm site, not strictly solo)' matches solo/boutique target",
+        "practice areas match document-heavy signals: petition, rfe",
+        "specific pain tag(s) matched: rfe_rework",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Firm publishes client-facing guidance on what happens after an RFE response is submitted, including advice to keep documentation organized and avoid follow-up delays -- a sign RFE document handling is a recurring client pain point the firm has to actively manage expectations around.",
+      "source_url": "https://bcalawfirm.com/what-happens-after-rfe-response/",
+      "pain_tags": [
+        "rfe_rework"
+      ],
+      "draft_subject": "A faster way to handle RFE response paperwork at BCA Law Firm",
+      "draft_body": "Hi \u2014 reaching out to Founder & Managing Attorney at BCA Law Firm.\n\nCame across your firm's work in RFE response, and noticed how much of an RFE response ends up being document rework rather than new legal analysis. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    },
+    {
+      "firm_name": "Hughes Law Group",
+      "icp_score": 90,
+      "icp_priority": "A",
+      "icp_reasons": [
+        "firm_size 'solo' matches solo/boutique target",
+        "practice areas match document-heavy signals: rfe",
+        "specific pain tag(s) matched: rfe_rework",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Firm's blog frames an RFE as often the applicant's last real opportunity to fix the record on a case, and explicitly recommends proactive preparation and attorney involvement before filing -- indicating RFE turnaround and evidence quality is treated as a high-stakes, document-heavy bottleneck.",
+      "source_url": "https://cristinahughes.com/what-happens-if-uscis-requests-more-evidence-rfe-2026/",
+      "pain_tags": [
+        "rfe_rework"
+      ],
+      "draft_subject": "A faster way to handle RFE response paperwork at Hughes Law Group",
+      "draft_body": "Hi \u2014 reaching out to Founder & Managing Attorney at Hughes Law Group.\n\nCame across your firm's work in RFE response, and noticed how much of an RFE response ends up being document rework rather than new legal analysis. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    },
+    {
+      "firm_name": "JLW Law",
+      "icp_score": 90,
+      "icp_priority": "A",
+      "icp_reasons": [
+        "firm_size 'boutique' matches solo/boutique target",
+        "practice areas match document-heavy signals: rfe",
+        "specific pain tag(s) matched: rfe_rework",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Firm publishes a detailed RFE response guide covering strict mailing deadlines and documentation practices, suggesting the firm handles enough RFE volume to have built a standardized client-facing process around it.",
+      "source_url": "https://jlw.law/uscis-response-guide/",
+      "pain_tags": [
+        "rfe_rework"
+      ],
+      "draft_subject": "A faster way to handle RFE response paperwork at JLW Law",
+      "draft_body": "Hi \u2014 reaching out to Managing Attorney at JLW Law.\n\nCame across your firm's work in RFE response, and noticed how much of an RFE response ends up being document rework rather than new legal analysis. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    },
+    {
+      "firm_name": "Champagne Law Group",
+      "icp_score": 90,
+      "icp_priority": "A",
+      "icp_reasons": [
+        "firm_size 'boutique' matches solo/boutique target",
+        "practice areas match document-heavy signals: rfe",
+        "specific pain tag(s) matched: rfe_rework",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Firm maintains a public FAQ page dedicated entirely to RFE mechanics (timelines, second RFEs, NOID distinctions) -- the kind of page a firm builds when the same document-heavy questions come up often enough to warrant a standing resource.",
+      "source_url": "https://www.champagnelawgroup.com/request-for-evidence-rfe",
+      "pain_tags": [
+        "rfe_rework"
+      ],
+      "draft_subject": "A faster way to handle RFE response paperwork at Champagne Law Group",
+      "draft_body": "Hi \u2014 reaching out to Managing Attorney at Champagne Law Group.\n\nCame across your firm's work in RFE response, and noticed how much of an RFE response ends up being document rework rather than new legal analysis. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    },
+    {
+      "firm_name": "Hammond Immigration Law",
+      "icp_score": 85,
+      "icp_priority": "A",
+      "icp_reasons": [
+        "firm_size 'boutique (remote-first, small team)' matches solo/boutique target",
+        "practice areas match document-heavy signals: extraordinary ability, niw, o-1",
+        "no specific pain tag matched (unclassified)",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Described in third-party listicle coverage as a remote-first boutique built around a small team handling extraordinary-ability and NIW self-petitions -- a document-evidence-heavy petition type -- for founders nationwide, implying high per-case document customization relative to team size.",
+      "source_url": "https://startupimmigrationattorney.com/blog/best-immigration-lawyers-for-startup-founders-in-2026",
+      "pain_tags": [
+        "unclassified"
+      ],
+      "draft_subject": "A faster way to handle O-1A extraordinary ability paperwork at Hammond Immigration Law",
+      "draft_body": "Hi \u2014 reaching out to Managing Attorney at Hammond Immigration Law.\n\nCame across your firm's work in O-1A extraordinary ability, and noticed how much hands-on document work sits between a case's facts and a filing-ready result. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    },
+    {
+      "firm_name": "Corstange Law Group",
+      "icp_score": 68,
+      "icp_priority": "B",
+      "icp_reasons": [
+        "firm_size 'small, founder-oriented team' unclear, given partial credit",
+        "practice areas match document-heavy signals: h-1b, o-1",
+        "no specific pain tag matched (unclassified)",
+        "public_signal present with a source_url citation",
+        "immigration practice focus confirmed"
+      ],
+      "public_signal": "Described in third-party listicle coverage as a small, founder-oriented team engineering visa solutions across the startup spectrum, from early bootstrapped companies to venture-backed founders -- a broad practice mix run by a small team.",
+      "source_url": "https://manifestlaw.com/blog/strong-immigration-law-firms-for-startups-2026/",
+      "pain_tags": [
+        "unclassified"
+      ],
+      "draft_subject": "A faster way to handle startup/founder immigration paperwork at Corstange Law Group",
+      "draft_body": "Hi \u2014 reaching out to Managing Attorney at Corstange Law Group.\n\nCame across your firm's work in startup/founder immigration, and noticed how much hands-on document work sits between a case's facts and a filing-ready result. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+      "human_review_required": true
+    }
+  ]
+}

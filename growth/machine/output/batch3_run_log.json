@@ -1,0 +1,85 @@
+{
+  "run_started_at": "2026-08-10T04:37:24.189531+00:00",
+  "input_file": "data/batch3_firms.csv",
+  "firms_processed": 3,
+  "drafts_written": 3,
+  "records_skipped": 0,
+  "records_unclassified": 0,
+  "stage_timings": {
+    "find_seconds": 0.000122,
+    "enrich_seconds": 5.5e-05,
+    "personalize_seconds": 5.8e-05
+  },
+  "safety_note": "NO OUTBOUND SEND OCCURRED. This log is the complete output of the run. No email, DM, or message was transmitted to any real person or company.",
+  "results": [
+    {
+      "firm_name": "Delacroix Immigration Law",
+      "practice_areas": [
+        "EB-1",
+        "O-1 visas"
+      ],
+      "firm_size": "solo",
+      "public_signal": "Firm website says the attorney personally drafts every recommendation letter framework from scratch per case.",
+      "contact_role": "Founding Attorney",
+      "pain_tags": [
+        "manual_drafting"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.189405+00:00",
+      "drafted_email": {
+        "firm_name": "Delacroix Immigration Law",
+        "to_role": "Founding Attorney",
+        "subject": "A faster way to handle EB-1 paperwork at Delacroix Immigration Law",
+        "body": "Hi \u2014 reaching out to Founding Attorney at Delacroix Immigration Law.\n\nCame across your firm's work in EB-1, and noticed the hours spent hand-adjusting a document that's structurally almost identical to the one before it. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "manual_drafting",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.189487+00:00"
+      }
+    },
+    {
+      "firm_name": "Osei Family Law & Immigration",
+      "practice_areas": [
+        "Family petitions",
+        "Adjustment of status"
+      ],
+      "firm_size": "boutique (2-4 attorneys)",
+      "public_signal": "AILA directory listing shows this firm handling a caseload typical of firms 3x their size.",
+      "contact_role": "Managing Attorney",
+      "pain_tags": [
+        "volume_vs_headcount"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.189430+00:00",
+      "drafted_email": {
+        "firm_name": "Osei Family Law & Immigration",
+        "to_role": "Managing Attorney",
+        "subject": "A faster way to handle family petitions paperwork at Osei Family Law & Immigration",
+        "body": "Hi \u2014 reaching out to Managing Attorney at Osei Family Law & Immigration.\n\nCame across your firm's work in family petitions, and noticed how much pressure a caseload like yours puts on document turnaround given the team handling it. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "volume_vs_headcount",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.189501+00:00"
+      }
+    },
+    {
+      "firm_name": "Reyes Torres Immigration Group",
+      "practice_areas": [
+        "H-1B",
+        "PERM"
+      ],
+      "firm_size": "boutique (3-6 attorneys)",
+      "public_signal": "Firm newsletter mentions a new hire specifically for document QA work.",
+      "contact_role": "Operations Lead",
+      "pain_tags": [
+        "qa_bottleneck"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.189442+00:00",
+      "drafted_email": {
+        "firm_name": "Reyes Torres Immigration Group",
+        "to_role": "Operations Lead",
+        "subject": "A faster way to handle H-1B paperwork at Reyes Torres Immigration Group",
+        "body": "Hi \u2014 reaching out to Operations Lead at Reyes Torres Immigration Group.\n\nCame across your firm's work in H-1B, and noticed how much review time is spent catching errors by hand before a document goes out the door. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "qa_bottleneck",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.189508+00:00"
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "firm_name": "Rivas Immigration Law PLLC",
+    "location": "Houston, TX",
+    "practice_areas": ["Family-based immigration", "I-130 petitions", "Naturalization"],
+    "firm_size": "solo",
+    "public_signal": "Firm blog post titled 'Why RFEs Are Killing Our Turnaround Time' describing manual document rework after Requests for Evidence.",
+    "contact_role": "Managing Attorney"
+  },
+  {
+    "firm_name": "Chen & Associates Immigration Group",
+    "location": "San Francisco, CA",
+    "practice_areas": ["H-1B", "Employment-based petitions", "PERM labor certification"],
+    "firm_size": "boutique (3-8 attorneys)",
+    "public_signal": "LinkedIn post from a paralegal complaining about 'copy-pasting support letters at 11pm before a filing deadline.'",
+    "contact_role": "Senior Paralegal"
+  },
+  {
+    "firm_name": "Okonkwo Law Firm",
+    "location": "Atlanta, GA",
+    "practice_areas": ["Asylum", "Removal defense", "I-589 petitions"],
+    "firm_size": "solo",
+    "public_signal": "Firm website mentions 'every case brief is custom-written' as a selling point, implying no reuse tooling exists.",
+    "contact_role": "Founding Attorney"
+  },
+  {
+    "firm_name": "Martinez Villalobos Law Group",
+    "location": "El Paso, TX",
+    "practice_areas": ["Family petitions", "Adjustment of status", "Waivers"],
+    "firm_size": "boutique (2-5 attorneys)",
+    "public_signal": "AILA directory listing shows high case volume relative to firm size (solo/boutique handling 100+ active files).",
+    "contact_role": "Office Manager / Paralegal Lead"
+  },
+  {
+    "firm_name": "Patel Immigration Partners",
+    "location": "Edison, NJ",
+    "practice_areas": ["H-1B", "L-1", "EB-2 NIW"],
+    "firm_size": "boutique (3-6 attorneys)",
+    "public_signal": "Firm published a 'template library' PDF for clients, suggesting heavy reliance on manually maintained Word templates.",
+    "contact_role": "Managing Partner"
+  }
+]

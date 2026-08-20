@@ -1,0 +1,140 @@
+{
+  "run_started_at": "2026-08-10T04:37:24.153035+00:00",
+  "input_file": "data/batch2_firms.json",
+  "firms_processed": 5,
+  "drafts_written": 5,
+  "records_skipped": 0,
+  "records_unclassified": 0,
+  "stage_timings": {
+    "find_seconds": 0.000107,
+    "enrich_seconds": 0.00013,
+    "personalize_seconds": 6.3e-05
+  },
+  "safety_note": "NO OUTBOUND SEND OCCURRED. This log is the complete output of the run. No email, DM, or message was transmitted to any real person or company.",
+  "results": [
+    {
+      "firm_name": "Whitfield Immigration Law",
+      "location": "Denver, CO",
+      "practice_areas": [
+        "EB-1",
+        "O-1 visas",
+        "National Interest Waiver"
+      ],
+      "firm_size": "solo",
+      "public_signal": "Firm's 'About' page states the attorney personally drafts every recommendation letter framework from scratch per case.",
+      "contact_role": "Founding Attorney",
+      "pain_tags": [
+        "manual_drafting"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.152821+00:00",
+      "drafted_email": {
+        "firm_name": "Whitfield Immigration Law",
+        "to_role": "Founding Attorney",
+        "subject": "A faster way to handle EB-1 paperwork at Whitfield Immigration Law",
+        "body": "Hi \u2014 reaching out to Founding Attorney at Whitfield Immigration Law.\n\nCame across your firm's work in EB-1, and noticed how much of every petition letter still gets built by hand, case by case, even when 80% of the structure is the same as the last one. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "manual_drafting",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.152946+00:00"
+      }
+    },
+    {
+      "firm_name": "Nguyen Tran Immigration Law",
+      "location": "San Jose, CA",
+      "practice_areas": [
+        "Family petitions",
+        "Consular processing",
+        "I-751 removal of conditions"
+      ],
+      "firm_size": "solo",
+      "public_signal": "Google review from a client mentions a 3-week delay attributed to 'paperwork revisions going back and forth.'",
+      "contact_role": "Managing Attorney",
+      "pain_tags": [
+        "rfe_rework"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.152857+00:00",
+      "drafted_email": {
+        "firm_name": "Nguyen Tran Immigration Law",
+        "to_role": "Managing Attorney",
+        "subject": "A faster way to handle family petitions paperwork at Nguyen Tran Immigration Law",
+        "body": "Hi \u2014 reaching out to Managing Attorney at Nguyen Tran Immigration Law.\n\nCame across your firm's work in family petitions, and noticed how much of an RFE response ends up being document rework rather than new legal analysis. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "rfe_rework",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.152961+00:00"
+      }
+    },
+    {
+      "firm_name": "Boutin Legal Group - Immigration Division",
+      "location": "Miami, FL",
+      "practice_areas": [
+        "Investor visas (EB-5)",
+        "E-2 treaty investor"
+      ],
+      "firm_size": "boutique (4-7 attorneys)",
+      "public_signal": "Firm newsletter references a new hire specifically for 'document QA' work, signaling a manual bottleneck.",
+      "contact_role": "Operations Lead",
+      "pain_tags": [
+        "qa_bottleneck"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.152875+00:00",
+      "drafted_email": {
+        "firm_name": "Boutin Legal Group - Immigration Division",
+        "to_role": "Operations Lead",
+        "subject": "A faster way to handle investor visas (EB-5) paperwork at Boutin Legal Group - Immigration Division",
+        "body": "Hi \u2014 reaching out to Operations Lead at Boutin Legal Group - Immigration Division.\n\nCame across your firm's work in investor visas (EB-5), and noticed how much review time is spent catching errors by hand before a document goes out the door. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "qa_bottleneck",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.152970+00:00"
+      }
+    },
+    {
+      "firm_name": "Abioye & Cole Immigration Attorneys",
+      "location": "Newark, NJ",
+      "practice_areas": [
+        "Asylum",
+        "TPS applications",
+        "I-589"
+      ],
+      "firm_size": "boutique (2-4 attorneys)",
+      "public_signal": "AILA directory shows two attorneys covering a caseload typical of firms 3x their size.",
+      "contact_role": "Senior Associate",
+      "pain_tags": [
+        "volume_vs_headcount"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.152886+00:00",
+      "drafted_email": {
+        "firm_name": "Abioye & Cole Immigration Attorneys",
+        "to_role": "Senior Associate",
+        "subject": "A faster way to handle asylum paperwork at Abioye & Cole Immigration Attorneys",
+        "body": "Hi \u2014 reaching out to Senior Associate at Abioye & Cole Immigration Attorneys.\n\nCame across your firm's work in asylum, and noticed how thin document prep gets stretched across a caseload sized for a much bigger team. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "volume_vs_headcount",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.152975+00:00"
+      }
+    },
+    {
+      "firm_name": "Kowalski Immigration Services",
+      "location": "Chicago, IL",
+      "practice_areas": [
+        "H-1B",
+        "TN visas",
+        "PERM"
+      ],
+      "firm_size": "solo",
+      "public_signal": "LinkedIn article by the attorney titled 'The Hidden Cost of RFE Response Time' discussing manual drafting delays.",
+      "contact_role": "Managing Attorney",
+      "pain_tags": [
+        "rfe_rework"
+      ],
+      "enriched_at": "2026-08-10T04:37:24.152899+00:00",
+      "drafted_email": {
+        "firm_name": "Kowalski Immigration Services",
+        "to_role": "Managing Attorney",
+        "subject": "A faster way to handle H-1B paperwork at Kowalski Immigration Services",
+        "body": "Hi \u2014 reaching out to Managing Attorney at Kowalski Immigration Services.\n\nCame across your firm's work in H-1B, and noticed the scramble an RFE creates when supporting documents have to be revised fast, all at once. That's usually a sign the bottleneck isn't the legal judgment \u2014 it's the manual editing loop around it.\n\nSuperDocs makes targeted, reviewed edits directly inside a document instead of you rebuilding it by hand: you point at what needs to change, it proposes the edit in place, you approve or reject each one, and the rest of the document stays untouched.\n\nHappy to show a 10-minute version of this against a real petition letter template if useful \u2014 no pressure either way.\n\n\u2014 [Your name], SuperDocs",
+        "primary_pain_tag": "rfe_rework",
+        "skipped": false,
+        "generated_at": "2026-08-10T04:37:24.152980+00:00"
+      }
+    }
+  ]
+}

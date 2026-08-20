@@ -1,0 +1,101 @@
+[
+  {
+    "firm_name": "Goel & Anderson",
+    "location": "Fairfax County, VA / Washington D.C. area",
+    "practice_areas": ["RFE and NOID response", "Problem/delayed immigration cases"],
+    "firm_size": "mid-size (verified: 2+ named partners plus multiple associate attorneys per their own team page -- larger than the 2-8 attorney 'boutique' band this audience targets; kept in this list because the pain signal is genuine and strong, but flagged as an imperfect audience-size fit, not silently included as if it matched)",
+    "public_signal": "Firm's own practice page centers specifically on resolving delayed cases and responding to RFEs/NOIDs, framing detailed evidence-gathering under USCIS deadlines as the core of the work.",
+    "contact_role": "Managing Partner",
+    "source_url": "https://www.goellaw.com/problem-cases-rfes/",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "BCA Law Firm",
+    "location": "Georgia / Tennessee-licensed, serves all 50 states",
+    "practice_areas": ["RFE response", "General immigration petitions"],
+    "firm_size": "small (verified: founder + at least 2 named associate attorneys per firm site, not strictly solo)",
+    "public_signal": "Firm publishes client-facing guidance on what happens after an RFE response is submitted, including advice to keep documentation organized and avoid follow-up delays -- a sign RFE document handling is a recurring client pain point the firm has to actively manage expectations around.",
+    "contact_role": "Founder & Managing Attorney",
+    "source_url": "https://bcalawfirm.com/what-happens-after-rfe-response/",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "Hughes Law Group",
+    "location": "United States (per firm site)",
+    "practice_areas": ["RFE response", "USCIS evidence strategy"],
+    "firm_size": "solo",
+    "public_signal": "Firm's blog frames an RFE as often the applicant's last real opportunity to fix the record on a case, and explicitly recommends proactive preparation and attorney involvement before filing -- indicating RFE turnaround and evidence quality is treated as a high-stakes, document-heavy bottleneck.",
+    "contact_role": "Founder & Managing Attorney",
+    "source_url": "https://cristinahughes.com/what-happens-if-uscis-requests-more-evidence-rfe-2026/",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "JLW Law",
+    "location": "Austin, TX",
+    "practice_areas": ["RFE response", "General immigration"],
+    "firm_size": "boutique",
+    "public_signal": "Firm publishes a detailed RFE response guide covering strict mailing deadlines and documentation practices, suggesting the firm handles enough RFE volume to have built a standardized client-facing process around it.",
+    "contact_role": "Managing Attorney",
+    "source_url": "https://jlw.law/uscis-response-guide/",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "Champagne Law Group",
+    "location": "United States (per firm site)",
+    "practice_areas": ["RFE response", "General immigration"],
+    "firm_size": "boutique",
+    "public_signal": "Firm maintains a public FAQ page dedicated entirely to RFE mechanics (timelines, second RFEs, NOID distinctions) -- the kind of page a firm builds when the same document-heavy questions come up often enough to warrant a standing resource.",
+    "contact_role": "Managing Attorney",
+    "source_url": "https://www.champagnelawgroup.com/request-for-evidence-rfe",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "Hammond Immigration Law",
+    "location": "Remote-first, serves clients across the United States",
+    "practice_areas": ["O-1A extraordinary ability", "EB-2 NIW"],
+    "firm_size": "boutique (remote-first, small team)",
+    "public_signal": "Described in third-party listicle coverage as a remote-first boutique built around a small team handling extraordinary-ability and NIW self-petitions -- a document-evidence-heavy petition type -- for founders nationwide, implying high per-case document customization relative to team size.",
+    "contact_role": "Managing Attorney",
+    "source_url": "https://startupimmigrationattorney.com/blog/best-immigration-lawyers-for-startup-founders-in-2026",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "Corstange Law Group",
+    "location": "United States (per third-party coverage)",
+    "practice_areas": ["Startup/founder immigration", "H-1B", "O-1"],
+    "firm_size": "small, founder-oriented team",
+    "public_signal": "Described in third-party listicle coverage as a small, founder-oriented team engineering visa solutions across the startup spectrum, from early bootstrapped companies to venture-backed founders -- a broad practice mix run by a small team.",
+    "contact_role": "Managing Attorney",
+    "source_url": "https://manifestlaw.com/blog/strong-immigration-law-firms-for-startups-2026/",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "Law Office of Karin Wolman",
+    "location": "New York, NY",
+    "practice_areas": ["O-1 extraordinary ability", "EB-1A/EB-1B", "EB-2 NIW"],
+    "firm_size": "solo (verified: sole practitioner per firm's own attorney bio)",
+    "public_signal": "Attorney's own published article on handling RFEs for extraordinary-ability, outstanding-researcher, and NIW petitions walks through recurring USCIS RFE argument patterns for these case types, indicating hands-on, case-by-case RFE response drafting is a routine part of this solo practice.",
+    "contact_role": "Sole Practitioner",
+    "source_url": "https://kwvisalaw.com/articles/how-to-handle-rfes-for-the-extraordinary-worker-2/",
+    "verified_real": true,
+    "contacted": false
+  },
+  {
+    "firm_name": "Stelmakh & Associates",
+    "location": "Seattle, WA",
+    "practice_areas": ["O-1", "EB-1A", "Business immigration", "RFE response"],
+    "firm_size": "boutique (verified: firm's own site states a 3-person case team -- managing attorney, one associate attorney, one paralegal)",
+    "public_signal": "Firm's site explicitly states petitions are not templated (\"we don't craft cookie-cutter petitions\") and that RFE responses are prepared and filed by the same small team at no extra charge, indicating case-by-case manual drafting work is routine and absorbed in-house rather than outsourced.",
+    "contact_role": "Managing Attorney",
+    "source_url": "https://stelmakhlaw.com/",
+    "verified_real": true,
+    "contacted": false
+  }
+]
