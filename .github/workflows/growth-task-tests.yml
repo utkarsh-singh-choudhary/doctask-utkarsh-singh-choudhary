@@ -1,0 +1,39 @@
+name: growth-task-tests
+
+on:
+  push:
+    paths:
+      - 'growth/**'
+  pull_request:
+    paths:
+      - 'growth/**'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          cd growth/machine
+          pip install -r requirements.txt --break-system-packages
+
+      - name: Run test suite
+        run: |
+          cd growth/machine
+          python3 -m pytest tests/ -v
+
+      - name: Run independent safety verification
+        run: |
+          cd growth/machine
+          python3 verify_safety.py
+
+      - name: Run one-command demo
+        run: |
+          cd growth/machine
+          ./run_all.sh
