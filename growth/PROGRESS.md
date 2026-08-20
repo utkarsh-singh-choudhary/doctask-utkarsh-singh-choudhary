@@ -71,7 +71,7 @@
 
 - **Added a CI workflow** (`.github/workflows/growth-task-tests.yml`) that
   runs the full test suite, the safety verification, and the one-command
-  demo on every push touching `growth-task/` — so test status is visible
+  demo on every push touching `growth/` — so test status is visible
   automatically once this is pushed to GitHub, not something a reviewer has
   to run locally to check.
 
