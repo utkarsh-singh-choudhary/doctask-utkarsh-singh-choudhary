@@ -1,8 +1,9 @@
 # doctask — SuperDocs Round 2 submission
 
 Two independent tracks, reviewed and hardened against separate
-prioritized 15-item lists. **All 30 items across both lists are closed
-— built and tested, not just documented as done.**
+prioritized 15-item lists. **All prioritized review items have been
+addressed, with implemented behavior, tests, and explicit documentation
+of intentional architectural trade-offs.**
 
 | Track | What it is | Detail | Tests |
 |---|---|---|---|
