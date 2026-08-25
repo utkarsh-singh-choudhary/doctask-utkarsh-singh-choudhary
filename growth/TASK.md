@@ -50,12 +50,14 @@ pip install -r requirements.txt --break-system-packages   # if not already insta
 python3 -m pytest tests/ -v
 ```
 
-25 tests cover: enrichment accuracy, graceful handling of malformed firm
-records (skip-not-crash), personalization variety across every pain tag
-including the fallback bucket (two firms sharing a tag get different copy,
-never guaranteed-identical), determinism (identical output on repeat runs
-against the same input), CSV input parsing, and the no-send guarantee
-(static check that no send-capable library is ever imported).
+119 tests cover: enrichment accuracy, graceful handling of malformed firm
+records (skip-not-crash), discovery, ICP scoring, personalization variety
+across every pain tag including the fallback bucket (two firms sharing a
+tag get different copy, never guaranteed-identical), determinism
+(identical output on repeat runs against the same input), CSV input
+parsing, dashboard generation, reweighting, review decisions, and the
+no-send guarantee (static check that no send-capable library is ever
+imported).
 
 ## Independent safety verification
 
