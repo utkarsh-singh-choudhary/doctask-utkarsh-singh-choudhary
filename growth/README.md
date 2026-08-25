@@ -35,7 +35,7 @@ Collaborator: `github.com/o-kadam` (invite per the task document).
 cd machine
 pip install -r requirements.txt --break-system-packages
 ./run_all.sh              # runs the machine end to end
-python3 -m pytest tests/ -v   # 25 tests
+python3 -m pytest tests/ -v   # 119 tests
 python3 verify_safety.py      # independent safety check
 ```
 
