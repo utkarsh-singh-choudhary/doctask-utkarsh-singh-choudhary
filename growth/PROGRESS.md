@@ -1,5 +1,48 @@
 # PROGRESS.md — Assumptions & Decisions Log
 
+## Current final state
+
+- **Engineering track:** 123 tests passing (real Postgres, real Tesseract
+  OCR, real worker process — see `engineer/README.md`'s reviewer
+  scorecard for the full 15/15 item breakdown).
+- **Growth track:** 119 tests passing; `verify_safety.py` — 9/9
+  independent safety checks passing (see `machine/README.md`'s reviewer
+  scorecard for the full 15/15 item breakdown).
+- **Real-company dataset:** 9 hand-verified real firms in
+  `machine/data/real_prospects_batch.json`. Run through the current ICP
+  scorer: **8 qualified, 1 rejected** — Goel & Anderson is the rejected
+  firm, hard-gated on firm size (verified mid-size, outside the
+  2-8-attorney target band) despite a genuinely strong pain signal.
+  Kept in the dataset deliberately, not deleted, so the hard gate's
+  behavior is visible to a reviewer rather than only asserted in a test.
+- **Two-run, disjoint-query evidence:** `output/growth_run_1.json`
+  (3 discovered → 3 new → 3 qualified) and `output/growth_run_2.json`
+  (2 discovered → 2 new → 2 qualified), using `--queries-start` to slice
+  disjoint queries — zero overlap between runs, reproducible with the
+  commands in `machine/README.md`'s Quick Start.
+- **No-send guarantee:** verified both statically (no send-capable
+  library imported anywhere — `verify_safety.py` check #1) and at
+  runtime (every run log's `safety_note` declares no send occurred).
+- **Known limitations, stated honestly:**
+  - No real (paid) Anthropic/OpenRouter API round-trip was performed in
+    this environment — the mock-mode path is exercised throughout
+    instead, and both `LLMClient` code paths are covered by tests using
+    fake HTTP doubles rather than live calls. See `engineer/README.md`'s
+    "real-LLM extraction" section for what's actually been proven versus
+    what would need a live key to prove further.
+  - The engineering frontend is verified via jsdom (`frontend/verify/verify.js`)
+    — real React mount, real API calls, real auth, real state
+    transitions — not a real Chromium/Playwright pass. Pixel-level
+    layout and browser-specific behavior aren't proven by this suite.
+
+Everything below this point is the full assumptions-and-decisions log,
+kept in chronological order including corrections made along the way —
+preserved because the corrections themselves are part of the honest
+record, not because they're needed to understand the current state
+above.
+
+---
+
 - **Audience chosen fresh, not from application**: picked solo/boutique
   immigration law firms because it fits an outbound-channel machine well and
   the person building this said outbound/enrichment is their strength.
@@ -71,7 +114,7 @@
 
 - **Added a CI workflow** (`.github/workflows/growth-task-tests.yml`) that
   runs the full test suite, the safety verification, and the one-command
-  demo on every push touching `growth/` — so test status is visible
+  demo on every push touching `growth-task/` — so test status is visible
   automatically once this is pushed to GitHub, not something a reviewer has
   to run locally to check.
 

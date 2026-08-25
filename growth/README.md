@@ -6,9 +6,6 @@ cases and buyers), the assigned clip, and Task 4 scaffolding.
 
 Collaborator: `github.com/o-kadam` (invite per the task document).
 
-**Repository name should be `doctask-<your-name>`** when you push this to
-GitHub — replace the placeholder name before creating the actual repo.
-
 ## Reviewer shortcuts
 
 - The four audience questions (who / what today / why switch / how to find
@@ -28,7 +25,7 @@ GitHub — replace the placeholder name before creating the actual repo.
 | Task 1, Part 4: measurement | `measurement/numbers.md` |
 | Task 3: use cases and buyers | `task3-use-cases/use_cases.md` |
 | Clip task script | `clip/clip_script.md` |
-| Draft answers to submission questions | `questions/draft_answers.md` |
+| Submission answers | `questions/submission_answers.md` |
 | Task 4 write-up | `task4/write_up.md` |
 | Working method / assumptions log | `TASK.md`, `PROGRESS.md` |
 

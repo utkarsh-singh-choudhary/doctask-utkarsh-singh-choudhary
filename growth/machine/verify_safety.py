@@ -45,7 +45,13 @@ def check(label: str, passed: bool, detail: str = "") -> None:
 
 def check_no_send_capable_imports() -> None:
     print("\n1. No send-capable library imported in the machine's source")
-    for fname in ["outbound_machine.py", "run_growth_machine.py", "icp_score.py"]:
+    for fname in [
+        "outbound_machine.py", "run_growth_machine.py", "icp_score.py",
+        "evidence.py", "negative_signals.py", "persona.py",
+        "approval_gate.py", "funnel.py", "opportunity_confidence.py",
+        "reweighting.py", "record_review_decision.py", "retrain_weights.py",
+        "dashboard.py", "render_dashboard_html.py",
+    ]:
         path = HERE / fname
         if not path.exists():
             check(f"{fname} exists", False, "file not found, skipping this check")

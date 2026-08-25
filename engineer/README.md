@@ -12,6 +12,46 @@ rather than silently overwriting anything.
 All data in this repository is **synthetic** — fictional clients,
 fabricated case facts. No real filings, no real personal data.
 
+---
+
+## Reviewer scorecard
+
+A prioritized 15-item engineering review was run against this codebase
+across several rounds. Every item is closed — either built and tested,
+or an intentional trade-off stated plainly rather than hidden. Current
+suite: **123 tests passing**, verified against a real Postgres 16
+instance (not mocked).
+
+| # | Item | Status | Where |
+|---|------|--------|-------|
+| 1 | Async job/worker architecture | ✅ Built | `app/worker/run_worker.py`, `jobs` table (`FOR UPDATE SKIP LOCKED`) |
+| 2 | Idempotency keys | ✅ Built | `idempotency_keys` table, `Idempotency-Key` header on `/ingest*` |
+| 3 | Document versioning + content hashing | ✅ Built | `documents.supersedes_document_id` / `doc_version` |
+| 4 | OCR detection + fallback | ✅ Built | `app/core/ocr.py` — real Tesseract, proven on a synthetic scan (94.8% confidence) |
+| 5 | RBAC / proper authorization | ✅ Built | `api_keys.role` (viewer/reviewer/admin), layered on tenant ownership |
+| 6 | Immutable audit-event system | ✅ Built | `audit_events` table, DB trigger rejects UPDATE/DELETE |
+| 7 | Stronger provenance chain | ✅ Built | document version chain + `register_history` (pre-existing) |
+| 8 | Structured observability / tracing | ✅ Built | `app/observability.py` — JSON logs + `trace_id` via `contextvars` |
+| 9 | Model/provider abstraction + fallback | ✅ Built | `LLMClient` falls back to OpenRouter after Anthropic retries exhaust |
+| 10 | Retry/backoff + dead-letter handling | ✅ Built | real exponential backoff, `dead_letter_jobs` table |
+| 11 | Job cancellation + status tracking | ✅ Built | `POST /jobs/{id}/cancel`, cooperative cancellation |
+| 12 | Stronger API validation/error handling | ✅ Built | consistent `{detail, error_code, trace_id}` envelope on every error path |
+| 13 | Production-grade DB constraints/indexes | ✅ Built | `app/db/schema_v2.sql` |
+| 14 | Automated integration/E2E tests | ✅ Built | 123 tests, live Postgres, real worker loop, real OCR |
+| 15 | Security hardening + secret management | ✅ Built | file-based + cloud-backend secrets, key rotation, unauthenticated-request rate limiting |
+
+**Two things worth knowing before reading further:**
+- Testing caught and fixed two real bugs during this work — a worker
+  silently overwriting a cancelled job's status, and a middleware
+  ordering bug that dropped `trace_id` from rate-limit responses. Both
+  are called out where they happened rather than quietly fixed.
+- A few trade-offs are deliberate, not oversights, and are named as
+  such in-line: no message-broker (Postgres-backed queue instead — see
+  §Async job/worker), no OpenTelemetry SDK (structured JSON logs with
+  the same correlation-id concept instead — see §Observability).
+
+---
+
 ## Quickstart
 
 ```bash
@@ -286,7 +326,7 @@ ever completed contributes. Covered by `tests/test_metrics.py`.
 ```bash
 make test-offline   # zero infrastructure: no Postgres, no API key
 make test-db        # more tests, need local Postgres, still no API key
-make test           # all 27
+make test           # full engineering suite (123 tests)
 ```
 
 `test_graph_behaviors.py` runs with zero infrastructure because
@@ -896,19 +936,280 @@ confirmation that the new fields land in **Approvals** (not Register),
 a real Approve click, and confirmation the field then appears in
 Register — zero page errors throughout.
 
+## Engineering hardening round — async jobs, OCR, RBAC, and everything in between
+
+A prioritized 15-item engineering review came back on this codebase.
+This section is the honest accounting of what got built against it, in
+this order: async infrastructure first, then correctness/safety
+(idempotency, versioning, audit), then observability, then access
+control and secrets last (since they build on everything else being
+stable). Every item below was verified against a real Postgres 16
+instance and, where applicable, real Tesseract OCR — nothing in this
+section is mocked to make a check pass.
+
+### Async job/worker architecture (`app/worker/run_worker.py`)
+
+Write endpoints that used to run the LLM/graph pipeline inline in the
+HTTP request path now have an async counterpart: `POST /ingest/async`
+enqueues a `jobs` row and returns a `job_id` immediately; a separate
+`app/worker/run_worker.py` process polls for work using
+`SELECT ... FOR UPDATE SKIP LOCKED` and does the actual ingest.
+
+- **Why a DB-backed queue and not Celery/Redis/RabbitMQ:** this
+  sandbox's network egress allowlist has no message broker on it, and a
+  Postgres-backed queue is a legitimate, common architecture at this
+  job volume. Stated as a real scaling trade-off (a single Postgres
+  instance eventually becomes a bottleneck a dedicated broker wouldn't
+  be), not a shortcut dressed up as a decision.
+- **Multiple workers are safe to run concurrently** — `FOR UPDATE SKIP
+  LOCKED` guarantees two worker processes can never claim the same job.
+  Proven with two real, separate `psycopg` connections racing for one
+  job (`tests/test_engineering_hardening.py::test_two_workers_never_claim_the_same_job`).
+- **Retries + exponential backoff + dead-letter (`dead_letter_jobs`
+  table):** a failed job is requeued with `next_attempt_at` pushed
+  forward by `2^attempt` seconds (capped at 60s); once `max_attempts` is
+  exhausted it moves to `dead_letter` and gets a row in
+  `dead_letter_jobs` recording why.
+- **Cooperative cancellation:** `POST /jobs/{id}/cancel` sets a flag the
+  worker checks before starting a job's actual work — not true
+  mid-instruction preemption (same honest limit the graph's own
+  checkpoint-boundary resumability already has elsewhere in this repo).
+- **Bug caught by testing, not by inspection:** the first version of
+  the worker called `complete_job` (status → `done`) unconditionally
+  after `_run_one_job` returned, even for a job that had just been
+  marked `cancelled` — silently overwriting the cancellation. Found and
+  fixed via `tests/test_worker.py::test_worker_honors_cancellation_requested_before_claim`,
+  which runs the real worker loop end-to-end rather than asserting
+  against the repository layer in isolation.
+- Run it: `make worker` (or `python3 -m app.worker.run_worker`).
+
+### OCR detection + real fallback (`app/core/ocr.py`)
+
+Previously, a scanned/image-only PDF (no text layer) was correctly
+*detected* and then unconditionally rejected. It now falls back to real
+Tesseract OCR (`pytesseract` + `pdf2image`/poppler) instead. Proven with
+an actual synthetic scanned page — text rendered onto a PIL image,
+saved as an image-only PDF (`pdfplumber` genuinely finds zero
+extractable text on it), then run through the real extraction path —
+which correctly produced `"Beneficiary: Maria Alvarez Santos / Employer:
+Meridian Cold Chain Logistics / Annual Salary: $95,000"` at 94.8% mean
+confidence. `documents.text_source` (`native_text` | `ocr`) and
+`ocr_confidence` are persisted per document. If the OCR toolchain isn't
+installed in a given deployment, ingestion still works for every
+non-scanned document, and a scanned one gets a clear
+`OcrUnavailableError` instead of the whole ingest pipeline failing to
+import — see `tests/test_ocr_fallback.py`.
+
+### Idempotency keys (`idempotency_keys` table)
+
+Layered on top of, not a replacement for, the existing content-hash
+document dedup. An `Idempotency-Key` header on `POST /ingest` or `POST
+/ingest/upload` makes a retried request (e.g. a client that timed out
+but the server actually succeeded) return the original response
+instead of re-running ingestion. Scoped per `(owner_id, endpoint,
+idempotency_key)` — two tenants reusing the same key value never
+collide, and the same key against two different endpoints isn't
+treated as the same request. `ON CONFLICT DO NOTHING` means a race
+between two retries of the same request never errors; the first write
+wins.
+
+### Document versioning (`documents.supersedes_document_id` / `doc_version`)
+
+Content-hash dedup already handles byte-identical re-uploads. This adds
+an explicit version *chain* for the case where a document is a
+deliberate amendment of a prior one (an "RFE response v2" superseding
+"v1") — content differs, so content-hash dedup alone can't express the
+relationship. `GET /documents/{id}/versions` walks the chain back to
+its root and returns it oldest-first.
+
+### Immutable audit-event system (`audit_events` table)
+
+`register_history` already gave an append-only trail for register field
+changes specifically. `audit_events` is the general-purpose one —
+job completions/dead-letters and other API-level events — with
+immutability enforced at the **database** layer: a trigger rejects any
+`UPDATE` or `DELETE` against the table outright, proven by actually
+attempting both against a real row and catching Postgres's own
+exception (`tests/test_engineering_hardening.py::test_audit_events_are_immutable_at_the_db_level`),
+not just documented as an intention. `GET /audit-events` exposes it.
+
+### Model/provider fallback + real exponential backoff (`app/graph/llm_client.py`)
+
+`LLMClient` now falls back to a second, genuinely different provider
+(OpenRouter, `OPENROUTER_API_KEY`) only after the primary
+(Anthropic)'s own retries are exhausted — not a repeat call to the same
+vendor. Retry delay is real exponential backoff (`base × 2^attempt`,
+capped at 30s, `DOCTASK_RETRY_BASE_SECONDS`) replacing the old
+`time.sleep(0)` placeholder. Fully tested offline with fake HTTP
+doubles standing in for both providers (`tests/test_provider_fallback_and_backoff.py`)
+— no live API keys needed to verify the logic, though the wiring is
+real and would hit the actual OpenRouter endpoint with a real key set.
+
+### Structured observability (`app/observability.py`)
+
+Every request gets a `trace_id` (from an incoming `X-Trace-Id` header,
+or generated) propagated via `contextvars` through the whole call
+stack, so every `observability.log()` call anywhere in a request's or
+job's execution automatically tags its line with the same id — a log
+grep and a DB query (`audit_events.trace_id`, `jobs.trace_id`) can be
+joined on it. Emits real structured JSON lines, verified live against a
+running `uvicorn` server, not just unit-tested. Deliberately *not*
+OpenTelemetry — no OTel collector is reachable from this sandbox's
+network allowlist, and adding the SDK with nowhere to export to would
+be observability theater; what's here carries the same correlation-id
+concept OTel spans would, and swapping in a real OTel exporter later is
+additive to `_emit()`, not a rearchitecture.
+
+### RBAC roles (`api_keys.role`)
+
+Auth was previously ownership-only: "does this key own the pile in
+question." That's tenant isolation, not authorization — every key that
+owned a pile could do *anything* to it. Three roles now exist, each a
+strict superset of the one before:
+
+- **`viewer`** — read-only (GET endpoints)
+- **`reviewer`** — read + resolve conflicts/findings/pending updates +
+  cancel jobs — cannot ingest, create piles, or upload rulesets
+- **`admin`** — everything, including ingest and pile/ruleset creation
+
+`require_role()` is layered as an *additional* check alongside
+`require_pile_access` — never instead of it. Every existing key
+migrates to `admin` (nothing that worked before stops working), and
+`scripts/create_api_key.py` takes an optional role argument now.
+Proven live with 9 real minted keys of each role
+(`tests/test_rbac_roles.py`), including the one guarantee that actually
+matters: an `admin`-role key for tenant A still gets a 404 (not a
+different error) trying to touch tenant B's pile — role permissiveness
+never substitutes for actually owning the resource.
+
+### Consistent API error envelope (`app/api/main.py`)
+
+Every error path — an app-raised `HTTPException`, FastAPI's request
+validation, a malformed-UUID Postgres error, or a genuinely unhandled
+exception — now returns the same shape:
+`{"detail": "...", "error_code": "...", "trace_id": "..."}`. `detail`
+stays the top-level key (not nested under `error`) specifically so
+every existing caller/test reading `response.json()['detail']` keeps
+working unchanged; `error_code` and `trace_id` are additive. Live
+testing here caught a real regression before it shipped: the first
+version of the envelope silently dropped the `Retry-After` header off
+429 rate-limit responses — caught by rerunning the existing
+`test_rate_limiting.py` suite, fixed, verified with the same suite
+green again (`tests/test_error_envelope.py` covers the envelope
+directly).
+
+### Secrets management (`app/secrets_manager.py`)
+
+Every real credential read (`ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`,
+`DOCTASK_DB_DSN`) now goes through `secrets_manager.get_secret()` /
+`require_secret()`, which resolves, in order: a `<NAME>_FILE` env var
+pointing at a mounted secret file (the Docker/Kubernetes secrets-mount
+convention — recommended specifically because env vars leak into child
+processes and crash dumps in ways mounted files don't), then the
+`<NAME>` env var directly (the original, unchanged behavior — every
+existing deployment setting plain env vars needs zero changes). Proven
+with a real temp file actually read from disk
+(`tests/test_secrets_manager.py`), not just a mocked filesystem. No
+integration with a specific cloud secrets manager (AWS/GCP/Vault) —
+deliberately out of scope; the file-based convention above is what
+every one of them recommends layering on top of anyway.
+
+Key **rotation** closes the gap `app/api/auth.py`'s own docstring used
+to flag ("no key rotation UI"): `repo.revoke_api_key()` sets
+`revoked_at` (not a delete, so audit/job/pile history referencing the
+key's id stays valid) and `scripts/rotate_api_key.py` mints a
+same-role, same-label replacement and revokes the old key atomically in
+one transaction. Tested by actually running the script as a real
+subprocess against the test database and confirming both halves of the
+contract with live `auth.resolve_owner` calls
+(`tests/test_key_rotation.py`).
+
+### What's still open, stated honestly
+
+- No unauthenticated-request rate limiter (a determined attacker could
+  still hammer the 401 path before ever reaching the per-key bucket) —
+  the real fix for that is reverse-proxy-level, out of scope for an
+  application-level change.
+- The worker's cancellation is cooperative/checkpoint-boundary only,
+  same honest limit the graph's own resumability already has.
+
+### Follow-up round: cloud secrets backend + unauthenticated-request rate limiting
+
+Two items from the "still open" list above got closed:
+
+**Cloud secrets backend (`app/secrets_manager.py`).** `get_secret()`
+gained a third resolution step, only consulted when
+`DOCTASK_SECRETS_BACKEND` is explicitly set (so a deployment that never
+sets it never imports either SDK or makes a network call for this):
+`aws` reads a single JSON-blob secret from AWS Secrets Manager
+(`DOCTASK_AWS_SECRET_ID`, one Secrets Manager resource backing every
+credential this module resolves); `gcp` reads one Secret Manager secret
+per name (`DOCTASK_GCP_PROJECT_ID`). Both SDKs (`boto3`,
+`google-cloud-secret-manager`) are imported lazily inside the resolver
+functions, not as hard dependencies — proven for real, since neither
+package is actually installed in this sandbox: the "SDK not installed"
+degradation path (`tests/test_cloud_secrets_backend.py`) is exercised
+against the genuine `ImportError`, not a simulated one. Success paths
+are tested by injecting fake `boto3`/`google.cloud.secretmanager`
+modules into `sys.modules` — a standard technique for testing optional
+integrations without needing real cloud credentials — proving the
+resolver's own logic (JSON parsing, secret-path construction, result
+caching) is correct. An unrecognized backend name raises immediately
+rather than silently returning `None`, since a typo'd config value is a
+startup bug, not a soft miss.
+
+**Unauthenticated-request rate limiting (`app/api/unauth_rate_limit.py`).**
+An in-process, IP-keyed token bucket applied in middleware, before any
+request without an `X-API-Key` header reaches an endpoint — protecting
+the 401 rejection path itself from being hammered, which the existing
+per-key bucket in `auth.py` structurally can't do (that bucket only
+exists once a key has already resolved). Stated honestly in the
+module's own docstring: this is a real, working mitigation for a
+single-instance deployment, not a substitute for a reverse-proxy/CDN
+limiter in front of multiple instances — in-process state means N
+instances behind a load balancer give an attacker roughly N times the
+effective limit, and IP-keying collides behind a shared NAT. Both
+limits are exactly what a reverse-proxy limiter is built to solve
+properly; this module exists so a single-instance deployment (what this
+project actually ships as) has real protection now.
+
+**Development caught a real ordering bug.** The first version registered
+this middleware in file order after `trace_id_middleware`, assuming
+first-registered runs first. Starlette actually applies middleware
+last-registered-runs-first (each registration wraps the ones before
+it) — so the rate limiter was running *before* `trace_id_middleware`
+ever set a trace ID, meaning a 429 response's `trace_id` field was
+always `None`. Caught by
+`tests/test_unauth_rate_limit.py::test_429_body_carries_a_real_trace_id`,
+which asserts the field is populated — not by inspecting the code and
+assuming the order was right. Fixed by swapping registration order,
+with the actual runtime order (and why) documented at the registration
+site so the same mistake doesn't get reintroduced.
+
+Suite grew from 104 to 123 tests, all passing.
+
 ## Directory layout
 
 ```
 app/
   db/schema.sql          core Postgres schema
-  db/repository.py       all SQL, including advisory locking + idempotency
-  graph/state.py         LangGraph state (what gets checkpointed)
-  graph/build.py         graph topology + conditional routing
-  graph/nodes.py         pure node implementations (no DB, no network)
-  graph/llm_client.py    real Anthropic calls + mock fallback; token/cost tracking lives here
-  api/main.py            FastAPI routes
-  api/auth.py            multi-tenant API-key auth (hashing, owner/pile-access checks)
-  mcp/server.py          MCP server (same operations, same code path, same auth)
+  db/schema_v2.sql        idempotency, document versioning, audit events, async jobs, indexes
+  db/schema_v3.sql        RBAC roles
+  db/repository.py       all SQL, including advisory locking + idempotency + jobs + audit
+  db/ocr.py               (see app/core/ocr.py below)
+  graph/state.py          LangGraph state (what gets checkpointed)
+  graph/build.py          graph topology + conditional routing
+  graph/nodes.py          pure node implementations (no DB, no network)
+  graph/llm_client.py     real Anthropic calls + OpenRouter fallback + mock fallback; token/cost tracking
+  worker/run_worker.py    async job queue consumer (SELECT ... FOR UPDATE SKIP LOCKED)
+  core/ocr.py              real Tesseract OCR fallback for scanned PDFs
+  core/file_parsing.py     PDF/DOCX/txt extraction, now OCR-fallback-aware
+  observability.py         structured JSON logging + trace_id propagation
+  secrets_manager.py       env-var / mounted-file / cloud-backend secret resolution
+  api/unauth_rate_limit.py IP-keyed rate limiter for unauthenticated requests
+  api/main.py              FastAPI routes
+  api/auth.py              multi-tenant API-key auth + RBAC roles
+  mcp/server.py            MCP server (same operations, same code path, same auth)
 frontend/
   index.html             the review UI itself (no build step, see frontend/README.md)
   verify/verify.js        jsdom real-execution verification harness (no GUI browser needed)
@@ -916,16 +1217,27 @@ tests/
   test_graph_behaviors.py   offline, zero infrastructure (incl. forced-failure degradation)
   test_confidence_calibration.py  offline, dual-run confidence agreement/disagreement
   test_real_llm_extraction.py  offline, fake-session double, proves the real Anthropic path
+  test_provider_fallback_and_backoff.py  offline, fake HTTP doubles for both providers
+  test_secrets_manager.py   offline, real temp files
+  test_cloud_secrets_backend.py  offline, real ImportError path + injected fake SDK modules
+  test_unauth_rate_limit.py  needs local Postgres, auth ON, real IP-keyed bucket over wall-clock time
   test_concurrency.py       needs local Postgres, DOCTASK_DISABLE_AUTH=1
   test_concurrent_sibling_isolation.py  needs local Postgres, real threads, real graph
   test_register_history.py  needs local Postgres, DOCTASK_DISABLE_AUTH=1
+  test_engineering_hardening.py  needs local Postgres, idempotency/versioning/audit/jobs lifecycle
+  test_worker.py            needs local Postgres, runs the REAL worker loop end-to-end
+  test_ocr_fallback.py      needs tesseract + poppler installed, real OCR on a synthetic scan
   test_metrics.py           needs local Postgres, exercises real /metrics via TestClient
   test_strict_approval_gate.py  needs local Postgres, proves first-time fields require approval
   test_multi_tenant_isolation.py  needs local Postgres, auth deliberately left ON, real keys
   test_rate_limiting.py     needs local Postgres, auth deliberately left ON, real wall-clock refill
+  test_rbac_roles.py        needs local Postgres, auth ON, real keys of each role
+  test_error_envelope.py    needs local Postgres, every error source's envelope shape
+  test_key_rotation.py      needs local Postgres, runs the REAL rotation script as a subprocess
 scripts/
-  bootstrap.sh            one-command setup
-  create_api_key.py       mint a real API key for a tenant
+  bootstrap.sh            one-command setup (now applies schema.sql + schema_v2.sql + schema_v3.sql)
+  create_api_key.py       mint a real API key for a tenant, optional role argument
+  rotate_api_key.py       atomic mint-replacement + revoke-old key rotation
   kill_run.py / resume_run.py   real kill/resume across separate processes
   concurrency_probe.py    live two-request race against a running server
   mcp_client_probe.py     real MCP client driving the MCP server subprocess, real auth

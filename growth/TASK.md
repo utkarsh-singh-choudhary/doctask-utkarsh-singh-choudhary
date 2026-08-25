@@ -11,7 +11,7 @@ Engineer round.
 - `measurement/numbers.md` — Task 1, Part 4: honest measurement page
 - `task3-use-cases/use_cases.md` — Task 3: ten use cases and buyers
 - `clip/clip_script.md` — script for the assigned clip (LaTeX in feature)
-- `questions/draft_answers.md` — draft answers to the submission form's five questions
+- `questions/submission_answers.md` — answers to the submission form's five questions
 - `task4/write_up.md` — one-page write-up for the demo video
 - `PROGRESS.md` — running log of assumptions and decisions
 

@@ -23,6 +23,8 @@ import time
 
 import requests
 
+from app import secrets_manager
+
 ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_VERSION = "2023-06-01"
 MODEL = "claude-sonnet-5"
@@ -34,7 +36,7 @@ class CopilotError(RuntimeError):
 
 
 def _is_mock() -> bool:
-    return os.environ.get("ANTHROPIC_API_KEY") is None or os.environ.get("DOCTASK_FORCE_MOCK") == "1"
+    return secrets_manager.get_secret("ANTHROPIC_API_KEY") is None or os.environ.get("DOCTASK_FORCE_MOCK") == "1"
 
 
 def _build_context(register: dict, pending: dict, cost: dict, history: list[dict] | None = None) -> str:
@@ -100,7 +102,7 @@ SYSTEM_PROMPT = (
 
 
 def _call_anthropic(question: str, context: str, prior_turns: list[dict] | None = None) -> str:
-    api_key = os.environ["ANTHROPIC_API_KEY"]
+    api_key = secrets_manager.require_secret("ANTHROPIC_API_KEY")
     messages = []
     # Prior turns give the model real multi-turn memory (so "why?" as a
     # follow-up actually refers to what it just said) without letting

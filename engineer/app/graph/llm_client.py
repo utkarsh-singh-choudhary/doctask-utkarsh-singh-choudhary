@@ -22,6 +22,8 @@ import time
 
 import requests
 
+from app import secrets_manager
+
 
 class LLMUnavailableError(RuntimeError):
     """Raised after retries are exhausted for a single LLM call. Callers
@@ -98,7 +100,7 @@ class LLMCallResult:
 
 class LLMClient:
     def __init__(self):
-        self.mock = os.environ.get("ANTHROPIC_API_KEY") is None or os.environ.get("DOCTASK_FORCE_MOCK") == "1"
+        self.mock = secrets_manager.get_secret("ANTHROPIC_API_KEY") is None or os.environ.get("DOCTASK_FORCE_MOCK") == "1"
         self.last_call: LLMCallResult | None = None
         # Injectable for tests: a fake requests.Session double lets the
         # real-API JSON parsing/grounding logic be exercised offline
@@ -111,6 +113,22 @@ class LLMClient:
         # during a demo. Never set outside tests/scripts.
         self._force_failures_remaining = 0
         self.max_retries = 2
+        # #10: exponential backoff base, in seconds. Zero by default so the
+        # offline/mock test suite stays fast (retry logic is exercised via
+        # force_failures(), not by actually waiting) -- set
+        # DOCTASK_RETRY_BASE_SECONDS to a real value (e.g. "1") for a live
+        # deployment so a transient provider outage backs off instead of
+        # hammering it. Delay per attempt is base * 2**attempt, capped at 30s.
+        self.retry_base_seconds = float(os.environ.get("DOCTASK_RETRY_BASE_SECONDS", "0"))
+        # #9: model/provider abstraction + fallback. Primary is Anthropic.
+        # If OPENROUTER_API_KEY is set, a second, independent provider is
+        # tried after the primary's retries are exhausted -- a real
+        # different vendor/model, not a repeat of the same call. Fully
+        # optional: with neither key set (mock mode, all tests) this is a
+        # no-op and behavior is unchanged.
+        self.openrouter_key = secrets_manager.get_secret("OPENROUTER_API_KEY")
+        self.openrouter_model = os.environ.get("OPENROUTER_MODEL", "anthropic/claude-3.5-haiku")
+        self.last_provider_used: str | None = None
 
     def force_failures(self, count: int) -> None:
         self._force_failures_remaining = count
@@ -120,20 +138,43 @@ class LLMClient:
             self._force_failures_remaining -= 1
             raise LLMUnavailableError("simulated provider failure (forced for testing)")
 
-    def _with_retry(self, fn, *args):
+    def _backoff_delay(self, attempt: int) -> float:
+        if self.retry_base_seconds <= 0:
+            return 0.0
+        return min(self.retry_base_seconds * (2 ** attempt), 30.0)
+
+    def _with_retry(self, fn, *args, fallback_fn=None):
+        """Retries fn with exponential backoff. If fallback_fn is given and
+        every primary attempt fails, tries fallback_fn once before giving
+        up -- this is the #9 provider-fallback path (e.g. Anthropic down ->
+        OpenRouter). fallback_fn failures are not themselves retried with
+        backoff; a fallback that also fails means both providers are down,
+        which should surface as LLMUnavailableError immediately."""
         last_error = None
         for attempt in range(self.max_retries + 1):
             try:
                 self._maybe_raise_forced_failure()
-                return fn(*args)
+                result = fn(*args)
+                self.last_provider_used = "anthropic"
+                return result
             except Exception as e:  # noqa: BLE001 -- deliberately broad: any
                 # provider failure (timeout, rate limit, malformed response,
                 # network error) should be caught here and retried, not
                 # let through to crash the graph node.
                 last_error = e
                 if attempt < self.max_retries:
-                    time.sleep(0)  # no real backoff needed in mock/test mode
+                    time.sleep(self._backoff_delay(attempt))
                     continue
+        if fallback_fn is not None:
+            try:
+                result = fallback_fn(*args)
+                self.last_provider_used = "openrouter_fallback"
+                return result
+            except Exception as fallback_error:  # noqa: BLE001
+                raise LLMUnavailableError(
+                    f"LLM call failed after {self.max_retries + 1} attempts on primary "
+                    f"({last_error}) and fallback provider also failed: {fallback_error}"
+                ) from fallback_error
         raise LLMUnavailableError(f"LLM call failed after {self.max_retries + 1} attempts: {last_error}")
 
     def _record(self, input_text: str, output_text: str, latency_s: float) -> LLMCallResult:
@@ -164,7 +205,7 @@ class LLMClient:
         this through _with_retry so a transient failure degrades exactly
         like the mock path already does (retry -> escalate), rather than
         needing a second failure-handling code path."""
-        api_key = os.environ["ANTHROPIC_API_KEY"]
+        api_key = secrets_manager.require_secret("ANTHROPIC_API_KEY")
         body = {
             "model": MODEL,
             "max_tokens": 1024,
@@ -196,6 +237,53 @@ class LLMClient:
         except json.JSONDecodeError as e:
             raise LLMUnavailableError(f"Anthropic API returned non-JSON content: {raw[:200]}") from e
         return parsed, data.get("usage", {})
+
+    def _call_openrouter_json(self, system_prompt: str, user_content: str) -> tuple[dict, dict]:
+        """Fallback provider (#9): same JSON-only-output contract as
+        _call_anthropic_json, against a genuinely different vendor
+        (OpenRouter, which itself can route to any of several underlying
+        models) rather than a second call to the same Anthropic endpoint.
+        Only invoked when OPENROUTER_API_KEY is set AND the primary
+        provider's retries are already exhausted -- see _with_retry."""
+        if not self.openrouter_key:
+            raise LLMUnavailableError("no fallback provider configured (OPENROUTER_API_KEY unset)")
+        body = {
+            "model": self.openrouter_model,
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_content},
+            ],
+        }
+        resp = self.session.post(
+            "https://openrouter.ai/api/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {self.openrouter_key}",
+                "content-type": "application/json",
+            },
+            data=json.dumps(body),
+            timeout=30,
+        )
+        if resp.status_code != 200:
+            raise LLMUnavailableError(f"OpenRouter fallback returned {resp.status_code}: {resp.text[:300]}")
+        data = resp.json()
+        choices = data.get("choices", [])
+        if not choices:
+            raise LLMUnavailableError("OpenRouter fallback returned no choices")
+        raw = choices[0].get("message", {}).get("content", "").strip()
+        raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip())
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError as e:
+            raise LLMUnavailableError(f"OpenRouter fallback returned non-JSON content: {raw[:200]}") from e
+        usage = data.get("usage", {})
+        # OpenRouter's usage field uses prompt_tokens/completion_tokens,
+        # not Anthropic's input_tokens/output_tokens -- normalize so
+        # _record_real() works unmodified for either provider.
+        normalized_usage = {
+            "input_tokens": usage.get("prompt_tokens", 0),
+            "output_tokens": usage.get("completion_tokens", 0),
+        }
+        return parsed, normalized_usage
 
     def _real_classify_document(self, text: str) -> tuple[str, float]:
         allowed = ", ".join(DOC_TYPE_KEYWORDS.keys()) + ", unknown"
@@ -259,7 +347,10 @@ class LLMClient:
 
     def classify_document(self, text: str) -> tuple[str, float]:
         if not self.mock:
-            return self._with_retry(self._real_classify_document, text)
+            return self._with_retry(
+                self._real_classify_document, text,
+                fallback_fn=self._real_classify_document_via_openrouter,
+            )
 
         def _do():
             start = time.monotonic()
@@ -273,6 +364,58 @@ class LLMClient:
             return doc_type, confidence
 
         return self._with_retry(_do)
+
+    def _real_classify_document_via_openrouter(self, text: str) -> tuple[str, float]:
+        """Same prompt/parsing contract as _real_classify_document, routed
+        through the fallback provider. Only reached once Anthropic's own
+        retries are exhausted -- see _with_retry."""
+        allowed = ", ".join(DOC_TYPE_KEYWORDS.keys()) + ", unknown"
+        system = (
+            "You classify immigration-case documents. Respond with ONLY a JSON object "
+            f'of the exact shape {{"doc_type": "<one of: {allowed}>", "confidence": <0-1 float>}}. '
+            "No prose, no markdown fences."
+        )
+        start = time.monotonic()
+        parsed, usage = self._call_openrouter_json(system, text[:8000])
+        self._record_real(usage, time.monotonic() - start)
+        doc_type = parsed.get("doc_type", "unknown")
+        if doc_type not in DOC_TYPE_KEYWORDS and doc_type != "unknown":
+            doc_type = "unknown"
+        return doc_type, max(0.0, min(1.0, float(parsed.get("confidence", 0.5))))
+
+    def _real_extract_facts_via_openrouter(self, text: str, document_id: str) -> list[dict]:
+        fields = ", ".join(FIELD_PATTERNS.keys())
+        system = (
+            "You extract structured facts from an immigration-case document. "
+            f"Only extract these fields if explicitly present in the text: {fields}. "
+            "Respond with ONLY a JSON object of the exact shape "
+            '{"facts": [{"field_name": "...", "field_value": "...", "confidence": <0-1 float>}]}. '
+            "field_value MUST be an exact, verbatim substring copied from the document text. "
+            "No prose, no markdown fences."
+        )
+        start = time.monotonic()
+        parsed, usage = self._call_openrouter_json(system, text[:8000])
+        self._record_real(usage, time.monotonic() - start)
+        facts = []
+        for f in parsed.get("facts", []):
+            field_name = f.get("field_name")
+            field_value = f.get("field_value")
+            if field_name not in FIELD_PATTERNS or not field_value:
+                continue
+            idx = text.find(field_value)
+            if idx == -1:
+                idx = text.lower().find(field_value.lower())
+            if idx == -1:
+                continue
+            facts.append({
+                "document_id": document_id,
+                "field_name": field_name,
+                "field_value": field_value,
+                "char_start": idx,
+                "char_end": idx + len(field_value),
+                "confidence": max(0.0, min(1.0, float(f.get("confidence", 0.7)))),
+            })
+        return facts
 
     def extract_facts_with_agreement(self, text: str, document_id: str) -> list[dict]:
         """
@@ -327,7 +470,10 @@ class LLMClient:
 
     def extract_facts(self, text: str, document_id: str) -> list[dict]:
         if not self.mock:
-            return self._with_retry(self._real_extract_facts, text, document_id)
+            return self._with_retry(
+                self._real_extract_facts, text, document_id,
+                fallback_fn=self._real_extract_facts_via_openrouter,
+            )
 
         def _do():
             start = time.monotonic()

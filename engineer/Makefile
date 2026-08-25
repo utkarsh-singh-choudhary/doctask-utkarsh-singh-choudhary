@@ -1,4 +1,4 @@
-.PHONY: bootstrap run mcp test test-offline test-db lock-test concurrency-probe mcp-probe kill-resume-probe create-api-key clean
+.PHONY: bootstrap run mcp worker test test-offline test-db lock-test concurrency-probe mcp-probe kill-resume-probe create-api-key clean
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -8,6 +8,13 @@ run:
 
 mcp:
 	python3 -m app.mcp.server
+
+# #1: async worker process -- polls the jobs table (schema_v2.sql) and
+# executes queued ingest jobs. Safe to run multiple instances of this
+# concurrently (SELECT ... FOR UPDATE SKIP LOCKED). Needs `make run`'s
+# same DB to be reachable; does not need the API server itself running.
+worker:
+	python3 -m app.worker.run_worker
 
 # Full suite: offline node tests + DB-backed concurrency tests.
 # Needs `make bootstrap` (or a running `docker compose up -d db`) first.

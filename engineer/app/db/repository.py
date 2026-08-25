@@ -12,7 +12,9 @@ from contextlib import contextmanager
 import psycopg
 from psycopg.rows import dict_row
 
-DB_DSN = os.environ.get(
+from app import secrets_manager
+
+DB_DSN = secrets_manager.get_secret(
     "DOCTASK_DB_DSN",
     "postgresql://doctask:doctask@localhost:5432/doctask",
 )
@@ -29,12 +31,30 @@ def get_conn():
 
 # ---- api keys / tenancy ---------------------------------------------
 
-def create_api_key(conn, owner_label: str, key_hash: str) -> str:
+def create_api_key(conn, owner_label: str, key_hash: str, role: str = "admin") -> str:
+    """role defaults to 'admin' for backward compatibility with every
+    existing caller of this function (scripts, tests) written before
+    RBAC roles existed -- new callers should pass an explicit role."""
     row = conn.execute(
-        "INSERT INTO api_keys (owner_label, key_hash) VALUES (%s, %s) RETURNING id",
-        (owner_label, key_hash),
+        "INSERT INTO api_keys (owner_label, key_hash, role) VALUES (%s, %s, %s) RETURNING id",
+        (owner_label, key_hash, role),
     ).fetchone()
     return str(row["id"])
+
+
+def revoke_api_key(conn, key_id: str) -> bool:
+    """#15: key rotation, the revoke half. Setting revoked_at (rather
+    than deleting the row) means require_owner's existing 'AND
+    revoked_at IS NULL' check immediately stops accepting the old key,
+    while every audit_event/job/pile FK that still points at this
+    api_keys.id stays valid -- history isn't orphaned by a rotation.
+    Returns False if the key was already revoked or doesn't exist, so a
+    caller can tell 'nothing to do' from 'just revoked it'."""
+    row = conn.execute(
+        "UPDATE api_keys SET revoked_at = now() WHERE id = %s AND revoked_at IS NULL RETURNING id",
+        (key_id,),
+    ).fetchone()
+    return row is not None
 
 
 def create_pile(conn, name: str, owner_id: str | None) -> str:
@@ -71,13 +91,30 @@ def document_exists(conn, pile_id: str, content_hash: str) -> bool:
     return row is not None
 
 
-def insert_document(conn, pile_id: str, filename: str, raw_text: str, content_hash: str) -> str:
+def insert_document(
+    conn, pile_id: str, filename: str, raw_text: str, content_hash: str,
+    text_source: str = "native_text", ocr_confidence: float | None = None,
+    supersedes_document_id: str | None = None,
+) -> str:
+    """text_source/ocr_confidence (#4) and supersedes_document_id (#3) are
+    optional so every pre-existing caller (raw-text ingest, tests) keeps
+    working unchanged; only app/core/ingest_service.py's file-upload path
+    populates them with real values."""
+    doc_version = 1
+    if supersedes_document_id:
+        prev = conn.execute(
+            "SELECT doc_version FROM documents WHERE id = %s", (supersedes_document_id,)
+        ).fetchone()
+        if prev:
+            doc_version = int(prev["doc_version"]) + 1
     row = conn.execute(
-        """INSERT INTO documents (pile_id, filename, raw_text, content_hash)
-           VALUES (%s, %s, %s, %s)
+        """INSERT INTO documents (pile_id, filename, raw_text, content_hash,
+                                    text_source, ocr_confidence, supersedes_document_id, doc_version)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
            ON CONFLICT (pile_id, content_hash) DO NOTHING
            RETURNING id""",
-        (pile_id, filename, raw_text, content_hash),
+        (pile_id, filename, raw_text, content_hash,
+         text_source, ocr_confidence, supersedes_document_id, doc_version),
     ).fetchone()
     if row:
         return str(row["id"])
@@ -421,3 +458,235 @@ def get_pile_cost(conn, pile_id: str) -> dict:
         "by_stage": by_stage,
         "runs": runs,
     }
+
+
+# ---- audit events (#6: immutable audit trail beyond register_history) ---
+
+def record_audit_event(
+    conn, event_type: str, trace_id: str | None = None, owner_id: str | None = None,
+    pile_id: str | None = None, subject_id: str | None = None, detail: dict | None = None,
+) -> str:
+    """Insert-only by construction (the DB trigger in schema_v2.sql also
+    rejects UPDATE/DELETE outright, so this holds even if a caller tried
+    to violate it). trace_id lets this correlate 1:1 with the request/job
+    that caused it -- see app/observability.py."""
+    row = conn.execute(
+        "INSERT INTO audit_events (trace_id, owner_id, pile_id, event_type, subject_id, detail) "
+        "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+        (trace_id, owner_id, pile_id, event_type, subject_id, json.dumps(detail or {})),
+    ).fetchone()
+    return str(row["id"])
+
+
+def list_audit_events(conn, pile_id: str | None = None, owner_id: str | None = None, limit: int = 200) -> list[dict]:
+    if pile_id:
+        rows = conn.execute(
+            "SELECT * FROM audit_events WHERE pile_id = %s ORDER BY created_at DESC LIMIT %s",
+            (pile_id, limit),
+        ).fetchall()
+    elif owner_id:
+        rows = conn.execute(
+            "SELECT * FROM audit_events WHERE owner_id = %s ORDER BY created_at DESC LIMIT %s",
+            (owner_id, limit),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM audit_events ORDER BY created_at DESC LIMIT %s", (limit,)
+        ).fetchall()
+    return rows
+
+
+# ---- idempotency keys (#2: extends content_hash idempotency to writes) --
+
+def get_idempotent_response(conn, owner_id: str | None, endpoint: str, idempotency_key: str) -> dict | None:
+    row = conn.execute(
+        "SELECT status_code, response_body, request_hash FROM idempotency_keys "
+        "WHERE owner_id IS NOT DISTINCT FROM %s AND endpoint = %s AND idempotency_key = %s",
+        (owner_id, endpoint, idempotency_key),
+    ).fetchone()
+    return row
+
+
+def store_idempotent_response(
+    conn, owner_id: str | None, endpoint: str, idempotency_key: str,
+    request_hash: str, status_code: int, response_body: dict,
+) -> None:
+    """ON CONFLICT DO NOTHING: if two concurrent requests race on the same
+    fresh key, the second write is silently dropped rather than erroring --
+    the row already reflects whichever request's response 'wins', which is
+    \"a\" real response, and that's the contract idempotency keys promise
+    (a chosen outcome, not a specific one)."""
+    conn.execute(
+        "INSERT INTO idempotency_keys (owner_id, endpoint, idempotency_key, request_hash, status_code, response_body) "
+        "VALUES (%s, %s, %s, %s, %s, %s) "
+        "ON CONFLICT (owner_id, endpoint, idempotency_key) DO NOTHING",
+        (owner_id, endpoint, idempotency_key, request_hash, status_code, json.dumps(response_body)),
+    )
+
+
+# ---- document versioning (#3: explicit amendment chains) ----------------
+
+def insert_document_version(
+    conn, pile_id: str, filename: str, raw_text: str, content_hash: str,
+    supersedes_document_id: str | None, text_source: str = "native_text",
+    ocr_confidence: float | None = None,
+) -> str:
+    doc_version = 1
+    if supersedes_document_id:
+        prev = conn.execute(
+            "SELECT doc_version FROM documents WHERE id = %s", (supersedes_document_id,)
+        ).fetchone()
+        if prev:
+            doc_version = int(prev["doc_version"]) + 1
+    row = conn.execute(
+        "INSERT INTO documents (pile_id, filename, raw_text, content_hash, "
+        "supersedes_document_id, doc_version, text_source, ocr_confidence) "
+        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        (pile_id, filename, raw_text, content_hash, supersedes_document_id,
+         doc_version, text_source, ocr_confidence),
+    ).fetchone()
+    return str(row["id"])
+
+
+def get_document_version_chain(conn, document_id: str) -> list[dict]:
+    """Walks backward from document_id to the root (v1), then returns the
+    chain oldest-first -- 'what led to this document being the current
+    version, and when'."""
+    chain = []
+    current_id = document_id
+    seen = set()
+    while current_id and current_id not in seen:
+        seen.add(current_id)
+        row = conn.execute(
+            "SELECT id, filename, doc_version, supersedes_document_id, ingested_at, text_source "
+            "FROM documents WHERE id = %s",
+            (current_id,),
+        ).fetchone()
+        if not row:
+            break
+        chain.append(row)
+        current_id = str(row["supersedes_document_id"]) if row["supersedes_document_id"] else None
+    chain.reverse()
+    return chain
+
+
+# ---- async jobs (#1: durable worker queue, #10: backoff + dead-letter, #11: cancellation)
+
+def enqueue_job(
+    conn, job_type: str, payload: dict, trace_id: str, owner_id: str | None = None,
+    pile_id: str | None = None, max_attempts: int = 5,
+) -> str:
+    row = conn.execute(
+        "INSERT INTO jobs (job_type, payload, trace_id, owner_id, pile_id, max_attempts) "
+        "VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
+        (job_type, json.dumps(payload), trace_id, owner_id, pile_id, max_attempts),
+    ).fetchone()
+    return str(row["id"])
+
+
+def claim_next_job(conn, job_types: list[str] | None = None) -> dict | None:
+    """SELECT ... FOR UPDATE SKIP LOCKED: the core of a safe multi-worker
+    queue. If two worker processes call this at the same instant, Postgres
+    guarantees they can never both lock the same row -- one gets it, the
+    other's query skips past it to the next queued job (or returns none),
+    rather than blocking or double-claiming."""
+    type_filter = "AND job_type = ANY(%s)" if job_types else ""
+    params = [job_types] if job_types else []
+    row = conn.execute(
+        f"""
+        UPDATE jobs SET status = 'running', started_at = now(), attempts = attempts + 1
+        WHERE id = (
+            SELECT id FROM jobs
+            WHERE status = 'queued' AND next_attempt_at <= now() {type_filter}
+            ORDER BY created_at
+            FOR UPDATE SKIP LOCKED
+            LIMIT 1
+        )
+        RETURNING *
+        """,
+        params,
+    ).fetchone()
+    return row
+
+
+def complete_job(conn, job_id: str, result: dict) -> None:
+    conn.execute(
+        "UPDATE jobs SET status = 'done', finished_at = now(), result = %s WHERE id = %s",
+        (json.dumps(result), job_id),
+    )
+
+
+def fail_job(conn, job_id: str, error: str, backoff_seconds: float) -> str:
+    """Marks a failed attempt. If attempts is still under max_attempts,
+    re-queues with an exponential backoff delay (caller computes the delay
+    and passes it in -- see app/worker/run_worker.py); otherwise moves the
+    job to dead_letter and records why in dead_letter_jobs. Returns the
+    resulting status ('queued' or 'dead_letter')."""
+    row = conn.execute(
+        "SELECT attempts, max_attempts, job_type, payload FROM jobs WHERE id = %s", (job_id,)
+    ).fetchone()
+    if row["attempts"] >= row["max_attempts"]:
+        conn.execute(
+            "UPDATE jobs SET status = 'dead_letter', finished_at = now(), last_error = %s WHERE id = %s",
+            (error, job_id),
+        )
+        conn.execute(
+            "INSERT INTO dead_letter_jobs (job_id, job_type, payload, attempts, final_error) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (job_id, row["job_type"], json.dumps(row["payload"]) if isinstance(row["payload"], dict) else row["payload"], row["attempts"], error),
+        )
+        return "dead_letter"
+    conn.execute(
+        "UPDATE jobs SET status = 'queued', last_error = %s, "
+        "next_attempt_at = now() + (%s || ' seconds')::interval WHERE id = %s",
+        (error, backoff_seconds, job_id),
+    )
+    return "queued"
+
+
+def request_job_cancellation(conn, job_id: str) -> bool:
+    """Sets a cooperative cancellation flag. A running job checks this
+    flag between graph stages (see app/worker/run_worker.py) and stops at
+    the next safe checkpoint -- true preemptive mid-instruction cancellation
+    isn't attempted (same honest constraint as the rest of the graph's
+    checkpoint-boundary resumability)."""
+    row = conn.execute(
+        "UPDATE jobs SET cancel_requested = true WHERE id = %s AND status IN ('queued','running') RETURNING id",
+        (job_id,),
+    ).fetchone()
+    return row is not None
+
+
+def is_cancellation_requested(conn, job_id: str) -> bool:
+    row = conn.execute("SELECT cancel_requested FROM jobs WHERE id = %s", (job_id,)).fetchone()
+    return bool(row and row["cancel_requested"])
+
+
+def mark_job_cancelled(conn, job_id: str, result: dict | None = None) -> None:
+    conn.execute(
+        "UPDATE jobs SET status = 'cancelled', finished_at = now(), result = %s WHERE id = %s",
+        (json.dumps(result or {}), job_id),
+    )
+
+
+def get_job(conn, job_id: str) -> dict | None:
+    return conn.execute("SELECT * FROM jobs WHERE id = %s", (job_id,)).fetchone()
+
+
+def list_jobs(conn, pile_id: str | None = None, status: str | None = None, limit: int = 100) -> list[dict]:
+    clauses, params = [], []
+    if pile_id:
+        clauses.append("pile_id = %s"); params.append(pile_id)
+    if status:
+        clauses.append("status = %s"); params.append(status)
+    where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+    params.append(limit)
+    return conn.execute(
+        f"SELECT * FROM jobs {where} ORDER BY created_at DESC LIMIT %s", params
+    ).fetchall()
+
+
+def list_dead_letter_jobs(conn, limit: int = 100) -> list[dict]:
+    return conn.execute(
+        "SELECT * FROM dead_letter_jobs ORDER BY dead_lettered_at DESC LIMIT %s", (limit,)
+    ).fetchall()

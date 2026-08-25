@@ -22,11 +22,13 @@ import os
 import re
 import struct
 
+from app import secrets_manager
+
 EMBEDDING_DIM = 1536
 
 
 def is_mock() -> bool:
-    return os.environ.get("ANTHROPIC_API_KEY") is None or os.environ.get("DOCTASK_FORCE_MOCK") == "1"
+    return secrets_manager.get_secret("ANTHROPIC_API_KEY") is None or os.environ.get("DOCTASK_FORCE_MOCK") == "1"
 
 
 def chunk_text(text: str, chunk_size: int = 800, overlap: int = 120) -> list[dict]:

@@ -31,7 +31,9 @@ META_FIELDS = {"_security_note", "_extraction_failed"}
 
 
 def run_ingest(conn, graph, pile_id: str | None, pile_name: str | None,
-                filename: str, raw_text: str, owner_id: str | None = None) -> dict:
+                filename: str, raw_text: str, owner_id: str | None = None,
+                text_source: str = "native_text", ocr_confidence: float | None = None,
+                supersedes_document_id: str | None = None) -> dict:
     """
     Behaviors proven here:
       - idempotency: identical content_hash for a pile is a no-op re-run
@@ -62,7 +64,11 @@ def run_ingest(conn, graph, pile_id: str | None, pile_name: str | None,
     try:
         content_hash = hashlib.sha256(raw_text.encode()).hexdigest()
         already_seen = repo.document_exists(conn, pile_id, content_hash)
-        document_id = repo.insert_document(conn, pile_id, filename, raw_text, content_hash)
+        document_id = repo.insert_document(
+            conn, pile_id, filename, raw_text, content_hash,
+            text_source=text_source, ocr_confidence=ocr_confidence,
+            supersedes_document_id=supersedes_document_id,
+        )
 
         if already_seen:
             return {"pile_id": pile_id, "document_id": document_id,
@@ -276,15 +282,27 @@ def resume_after_human_classification(conn, graph, run_id: str, doc_type: str) -
 
 
 def run_ingest_from_file(conn, graph, pile_id: str | None, pile_name: str | None, filename: str,
-                          content: bytes, owner_id: str | None = None) -> dict:
+                          content: bytes, owner_id: str | None = None,
+                          supersedes_document_id: str | None = None) -> dict:
     """PDF/DOCX/txt/md upload path -- extracts text via
     app.core.file_parsing then runs the exact same run_ingest as the
     raw-text path. Closes the 'raw text only' cut: the pile/fact/
     register/conflict machinery never knew the difference, only the
-    entry point needed to grow a new front door."""
+    entry point needed to grow a new front door.
+
+    text_source/ocr_confidence (#4) come straight back from
+    file_parsing.extract_text, which now genuinely runs OCR on
+    scanned/image-only PDFs instead of unconditionally rejecting them.
+    supersedes_document_id (#3), when the caller passes it, records this
+    upload as an explicit new version of a prior document (e.g. an
+    amended RFE response) rather than an unrelated file."""
     from app.core import file_parsing
-    text = file_parsing.extract_text(filename, content)
-    return run_ingest(conn, graph, pile_id, pile_name, filename, text, owner_id=owner_id)
+    text, text_source, ocr_confidence = file_parsing.extract_text(filename, content)
+    return run_ingest(
+        conn, graph, pile_id, pile_name, filename, text, owner_id=owner_id,
+        text_source=text_source, ocr_confidence=ocr_confidence,
+        supersedes_document_id=supersedes_document_id,
+    )
 
 
 def search_chunks(conn, query: str, document_id: str | None = None, pile_id: str | None = None, top_k: int = 5) -> list[dict]:

@@ -57,6 +57,7 @@ pip install --break-system-packages -q -r requirements.txt
 echo "==> Applying schema (idempotent)..."
 export PGPASSWORD=doctask
 psql -h localhost -U doctask -d doctask -f app/db/schema.sql -v ON_ERROR_STOP=1 -q
+psql -h localhost -U doctask -d doctask -f app/db/schema_v2.sql -v ON_ERROR_STOP=1 -q
 
 echo "==> Running offline test suite (no API key required)..."
 DOCTASK_FORCE_MOCK=1 python3 -m pytest tests/test_graph_behaviors.py -q

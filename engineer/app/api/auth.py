@@ -28,7 +28,10 @@ def hash_key(raw_key: str) -> str:
 
 def generate_api_key() -> tuple[str, str]:
     """Returns (raw_key, key_hash). The raw key is shown to the caller
-    exactly once, at creation time -- only the hash is ever stored."""
+    exactly once, at creation time -- only the hash is ever stored.
+    Role is set separately by the caller (see repository.create_api_key)
+    -- kept out of this function since generating the key material and
+    deciding its permission level are genuinely separate concerns."""
     raw_key = "dtk_" + secrets.token_urlsafe(32)
     return raw_key, hash_key(raw_key)
 
@@ -78,6 +81,53 @@ def require_owner(conn, x_api_key: str | None = Header(default=None, alias="X-AP
     if not row:
         raise HTTPException(status_code=401, detail="invalid or revoked API key")
     return str(row["id"])
+
+
+# ---- RBAC (#5): role distinctions beyond ownership -------------------------
+#
+# Prior to this, auth answered exactly one question: "does this key own
+# the pile in question." That's tenant isolation, not authorization --
+# every key that owned a pile could do literally anything to it (ingest,
+# resolve conflicts, upload a ruleset, cancel jobs). ROLE_PERMISSIONS
+# below is the actual authorization layer: three roles, each a strict
+# superset of the one below it, checked via require_role() as an
+# additional FastAPI dependency alongside require_owner/require_pile_access
+# (never a replacement for either -- a reviewer-role key still can't
+# touch another tenant's pile).
+ROLES_IN_ORDER = ["viewer", "reviewer", "admin"]  # each includes everything the previous role can do
+ROLE_RANK = {role: i for i, role in enumerate(ROLES_IN_ORDER)}
+
+
+def get_role(conn, owner_id: str | None) -> str:
+    """Returns the caller's role. DOCTASK_DISABLE_AUTH=1 and the no-auth
+    MCP/test path both resolve owner_id to None -- treated as 'admin' so
+    disabling auth for local dev genuinely disables ALL gating, not just
+    ownership, matching the existing behavior every other function in
+    this module already has for that mode."""
+    if owner_id is None:
+        return "admin"
+    row = conn.execute("SELECT role FROM api_keys WHERE id = %s", (owner_id,)).fetchone()
+    if not row:
+        return "viewer"  # key vanished between require_owner and here -- fail closed, not open
+    return row["role"]
+
+
+def require_role(conn, owner_id: str | None, minimum_role: str) -> None:
+    """Raises 403 if the caller's role ranks below minimum_role in
+    ROLES_IN_ORDER. Unlike require_pile_access's deliberate 404 (to
+    avoid leaking whether a pile exists to a stranger), this genuinely
+    is a 403: the caller is already known to be a valid, authenticated
+    tenant member -- what's being denied is a capability within their
+    own tenant, not information about another tenant's data, so there's
+    no enumeration risk in saying so plainly."""
+    if os.environ.get("DOCTASK_DISABLE_AUTH") == "1":
+        return
+    caller_role = get_role(conn, owner_id)
+    if ROLE_RANK.get(caller_role, -1) < ROLE_RANK[minimum_role]:
+        raise HTTPException(
+            status_code=403,
+            detail=f"this action requires '{minimum_role}' role or higher; your key has '{caller_role}'",
+        )
 
 
 def require_pile_access(conn, pile_id: str, owner_id: str) -> None:
