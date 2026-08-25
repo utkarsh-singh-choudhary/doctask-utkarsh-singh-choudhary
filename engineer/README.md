@@ -56,7 +56,7 @@ instance (not mocked).
 
 ```bash
 git clone <this-repo>
-cd doctask
+cd doctask/engineer
 ./scripts/bootstrap.sh   # or: make bootstrap
 make run                 # API on :8000
 ```
