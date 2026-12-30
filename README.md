@@ -1,4 +1,4 @@
-# doctask — SuperDocs Round 2 submission
+# doctask 
 
 Two independent tracks, reviewed and hardened against separate
 prioritized 15-item lists. **All prioritized review items have been
